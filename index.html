@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KPL赛事高光解说助手 · 腾讯开悟 2.0 PRO</title>
+  <style>
+    :root {
+      --gold: #f0c040;
+      --blue-deep: #060d1f;
+      --blue-mid: #0a1830;
+      --blue-card: #0d2040;
+      --blue-border: #1a3a6e;
+      --cyan: #00d4ff;
+      --text-main: #e8edf8;
+      --text-sub: #7a9abf;
+      --red-kpl: #e03040;
+      --green: #00c864;
+      --purple: #c060e0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--blue-deep); color: var(--text-main); font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    #starfield { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+    header {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 40px;
+      background: linear-gradient(180deg, rgba(6,13,31,0.98) 0%, rgba(6,13,31,0.7) 100%);
+      border-bottom: 1px solid var(--blue-border);
+      backdrop-filter: blur(10px);
+    }
+    .logo-area { display: flex; align-items: center; gap: 12px; }
+    .logo-icon { width: 36px; height: 36px; background: linear-gradient(135deg, #1e5fcf, var(--cyan)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 0 14px rgba(0,212,255,0.5); }
+    .logo-text { font-size: 17px; font-weight: 700; background: linear-gradient(90deg, var(--cyan), var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 1px; }
+    .header-badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .header-badge { font-size: 11px; padding: 2px 8px; border: 1px solid #1e5fcf; border-radius: 20px; color: var(--cyan); background: rgba(30,95,207,0.15); }
+    .header-badge.gold { color: var(--gold); border-color: rgba(240,192,64,0.5); }
+    .header-badge.version { color: var(--green); border-color: rgba(0,200,100,0.5); background: rgba(0,200,100,0.1); }
+
+    .hero-banner {
+      position: relative; z-index: 5;
+      text-align: center; padding: 12px 20px 10px;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(30,95,207,0.22) 0%, transparent 70%);
+    }
+    .hero-tag { display: inline-block; font-size: 10px; letter-spacing: 2px; color: var(--cyan); background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3); padding: 3px 14px; border-radius: 20px; margin-bottom: 6px; }
+    .hero-title { font-size: clamp(20px, 3.5vw, 30px); font-weight: 900; line-height: 1.2; margin-bottom: 4px; }
+    .hero-title .line1 { display: block; color: var(--text-main); }
+    .hero-title .line2 { display: block; background: linear-gradient(90deg, var(--gold), var(--cyan), var(--gold)); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 3s linear infinite; }
+    @keyframes shimmer { 0% { background-position: 0% center; } 100% { background-position: 200% center; } }
+    .hero-desc { color: var(--text-sub); font-size: 12px; }
+    .ai-badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 10px; color: var(--text-sub); flex-wrap: wrap; justify-content: center; }
+    .ai-badge span { padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; }
+    .badge-cb { background: rgba(0,212,255,0.15); color: var(--cyan); border: 1px solid #00a8cc; }
+    .badge-ty { background: rgba(240,192,64,0.15); color: var(--gold); border: 1px solid rgba(240,192,64,0.4); }
+    .badge-yq { background: rgba(0,200,100,0.1); color: var(--green); border: 1px solid #00c864; }
+
+    .stats-row {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+      max-width: 1400px; margin: 0 auto 10px; padding: 0 24px;
+      position: relative; z-index: 5;
+    }
+    .stat-card {
+      background: var(--blue-card); border: 1px solid var(--blue-border);
+      border-radius: 8px; padding: 8px 6px; text-align: center; transition: border-color 0.2s;
+    }
+    .stat-card:hover { border-color: var(--cyan); }
+    .stat-num { font-size: 22px; font-weight: 900; color: var(--cyan); text-shadow: 0 0 10px rgba(0,212,255,0.4); margin-bottom: 2px; }
+    .stat-label { font-size: 10px; color: var(--text-sub); }
+
+    .main-layout {
+      display: flex; gap: 20px;
+      max-width: 1800px; margin: 0 auto; padding: 12px 24px 16px;
+      position: relative; z-index: 5;
+    }
+
+    .left-panel {
+      width: 320px; flex-shrink: 0;
+      display: flex; flex-direction: column; gap: 8px;
+      overflow: hidden;
+      height: calc(100vh - 140px);
+    }
+
+    .filter-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex-shrink: 0; }
+    .search-input {
+      flex: 1; min-width: 100px; padding: 7px 10px;
+      border: 1px solid var(--blue-border); border-radius: 6px;
+      background: var(--blue-mid); color: var(--text-main); font-size: 12px; outline: none; transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: var(--cyan); }
+    .search-input::placeholder { color: var(--text-sub); }
+    .btn { padding: 7px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; white-space: nowrap; }
+    .btn-primary { background: linear-gradient(135deg, #1e5fcf, var(--cyan)); color: #fff; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,212,255,0.4); }
+    .btn-gold { background: rgba(240,192,64,0.15); border: 1px solid var(--gold); color: var(--gold); }
+    .btn-gold:hover { background: rgba(240,192,64,0.3); }
+    .btn-outline { background: transparent; border: 1px solid var(--blue-border); color: var(--text-sub); }
+    .btn-outline:hover { border-color: var(--cyan); color: var(--cyan); }
+    .btn-purple { background: rgba(192,96,224,0.15); border: 1px solid var(--purple); color: var(--purple); }
+    .btn-purple:hover { background: rgba(192,96,224,0.3); }
+
+    .section-title {
+      font-size: 13px; font-weight: 700; color: var(--gold);
+      padding-left: 8px; border-left: 3px solid var(--cyan);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .section-title .count { font-size: 11px; color: var(--text-sub); font-weight: 400; }
+
+    .player-list {
+      flex: 1; overflow-y: auto; padding-right: 4px;
+      display: flex; flex-direction: column; gap: 8px;
+      min-height: 0;
+    }
+    .player-list::-webkit-scrollbar { width: 6px; }
+    .player-list::-webkit-scrollbar-track { background: var(--blue-mid); border-radius: 3px; }
+    .player-list::-webkit-scrollbar-thumb { background: var(--blue-border); border-radius: 3px; }
+    .player-list::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+
+    .player-card {
+      background: var(--blue-card); border: 1px solid var(--blue-border);
+      border-radius: 10px; cursor: pointer;
+      transition: all 0.2s ease; position: relative; overflow: hidden;
+      flex-shrink: 0;
+    }
+    .player-card::before {
+      content: ''; position: absolute; top: 0; left: -100%;
+      width: 100%; height: 3px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      transition: left 0.4s;
+    }
+    .player-card:hover::before, .player-card.active::before { left: 0; }
+    .player-card:hover { border-color: var(--cyan); transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,100,200,0.25); }
+    .player-card.active {
+      background: linear-gradient(135deg, rgba(0,100,180,0.25), rgba(0,212,255,0.06));
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0,212,255,0.2);
+    }
+    .card-header { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+    .card-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 900; color: #fff;
+      box-shadow: 0 2px 8px rgba(0,100,200,0.4);
+      flex-shrink: 0;
+    }
+    .card-info { flex: 1; min-width: 0; }
+    .card-player { font-size: 14px; font-weight: 700; color: var(--text-main); margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
+    .card-player .expand-icon { transition: transform 0.3s; font-size: 10px; color: var(--text-sub); }
+    .player-card.active .expand-icon { transform: rotate(90deg); color: var(--cyan); }
+    .card-team {
+      font-size: 10px; color: var(--gold);
+      background: rgba(240,192,64,0.1); padding: 1px 6px; border-radius: 4px;
+      display: inline-block;
+    }
+    .card-hero-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 12px 6px; }
+    .card-hero-tag {
+      font-size: 10px; padding: 1px 6px;
+      background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3);
+      border-radius: 4px; color: var(--cyan);
+    }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; padding: 0 12px 10px; }
+    .card-stats { display: flex; gap: 10px; }
+    .card-stat-item { font-size: 10px; color: var(--text-sub); }
+    .card-stat-item .num { color: var(--gold); font-weight: 700; }
+
+    .scene-list {
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      background: rgba(0,0,0,0.2);
+      border-top: 1px solid transparent;
+    }
+    .player-card.active .scene-list {
+      max-height: 200px;
+      border-top: 1px solid var(--blue-border);
+    }
+    .scene-list-inner { padding: 6px 0; }
+    .scene-item {
+      padding: 6px 14px 6px 32px;
+      font-size: 12px;
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .scene-item::before {
+      content: '▸'; position: absolute; left: 16px;
+      font-size: 10px; color: var(--text-sub);
+      transition: all 0.15s;
+    }
+    .scene-item:hover { background: rgba(0,212,255,0.08); color: var(--text-main); }
+    .scene-item:hover::before { color: var(--cyan); transform: scale(1.3); }
+    .scene-item.active {
+      background: linear-gradient(90deg, rgba(0,212,255,0.15), transparent);
+      color: var(--cyan);
+      font-weight: 600;
+    }
+    .scene-item.active::before { content: '▶'; color: var(--cyan); }
+    .scene-item .scene-hero { font-size: 10px; color: var(--gold); margin-left: auto; }
+
+    .right-panel {
+      flex: 1; display: flex; flex-direction: column; gap: 12px;
+      overflow: hidden;
+      height: calc(100vh - 140px);
+    }
+
+    .right-tabs {
+      display: flex; gap: 4px;
+      background: var(--blue-card);
+      border: 1px solid var(--blue-border);
+      border-radius: 10px 10px 0 0;
+      padding: 6px 8px 0;
+      flex-shrink: 0;
+    }
+    .right-tab {
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub);
+      cursor: pointer;
+      border-radius: 6px 6px 0 0;
+      transition: all 0.2s;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    .right-tab:hover { color: var(--cyan); }
+    .right-tab.active {
+      color: var(--cyan);
+      border-bottom-color: var(--cyan);
+      background: rgba(0,212,255,0.08);
+    }
+
+    .right-content-wrapper {
+      flex: 1;
+      overflow-y: auto;
+      position: relative;
+      background: var(--blue-card);
+      border: 1px solid var(--blue-border);
+      border-radius: 0 0 10px 10px;
+      border-top: none;
+    }
+    .right-tab-content {
+      flex: 1; overflow-y: auto;
+      display: none;
+    }
+    .right-tab-content.active { display: block; }
+    .right-tab-content::-webkit-scrollbar { width: 6px; }
+    .right-tab-content::-webkit-scrollbar-track { background: var(--blue-mid); }
+    .right-tab-content::-webkit-scrollbar-thumb { background: var(--blue-border); border-radius: 3px; }
+    .right-tab-content::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+
+    .commentary-panel {
+      background: transparent;
+      border-radius: 0;
+      overflow: visible;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px;
+      background: rgba(0,0,0,0.2);
+      flex-shrink: 0;
+    }
+    .panel-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; font-weight: 700; color: var(--text-main);
+    }
+    .panel-title .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--cyan); box-shadow: 0 0 8px var(--cyan);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } }
+    .panel-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .live-tag {
+      font-size: 10px; padding: 2px 8px;
+      background: var(--red-kpl); color: #fff;
+      border-radius: 4px; font-weight: 700; letter-spacing: 1px;
+    }
+    .action-btn {
+      padding: 4px 10px; border-radius: 6px; font-size: 11px;
+      cursor: pointer; border: none; transition: all 0.2s;
+    }
+    .action-btn.copy { background: rgba(0,212,255,0.15); border: 1px solid var(--cyan); color: var(--cyan); }
+    .action-btn.copy:hover { background: rgba(0,212,255,0.3); }
+    .action-btn.copy.copied { background: rgba(0,200,100,0.2); border-color: var(--green); color: var(--green); }
+    .action-btn.favorite { background: rgba(224,48,64,0.15); border: 1px solid var(--red-kpl); color: var(--red-kpl); }
+    .action-btn.favorite:hover, .action-btn.favorite.active { background: rgba(224,48,64,0.3); }
+    .action-btn.share { background: rgba(0,200,100,0.15); border: 1px solid var(--green); color: var(--green); }
+    .action-btn.share:hover { background: rgba(0,200,100,0.3); }
+    .action-btn.play { background: rgba(240,192,64,0.15); border: 1px solid var(--gold); color: var(--gold); }
+    .action-btn.play:hover { background: rgba(240,192,64,0.3); }
+    .action-btn.nav { background: rgba(192,96,224,0.15); border: 1px solid var(--purple); color: var(--purple); padding: 4px 8px; }
+    .action-btn.nav:hover { background: rgba(192,96,224,0.3); }
+    .action-btn.nav:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .panel-body { padding: 24px 28px; flex: 1; overflow-y: auto; }
+    .placeholder-text { text-align: center; padding: 60px 20px; }
+    .placeholder-text .icon { font-size: 64px; margin-bottom: 18px; opacity: 0.4; }
+    .placeholder-text p { font-size: 16px; color: var(--text-main); }
+    .placeholder-text .hint { font-size: 14px; color: var(--text-sub); margin-top: 8px; }
+
+    .commentary-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .meta-tag { font-size: 12px; padding: 4px 10px; border-radius: 6px; }
+    .meta-player { background: rgba(30,143,255,0.15); border: 1px solid rgba(30,143,255,0.3); color: #60b8ff; }
+    .meta-hero { background: rgba(0,200,100,0.15); border: 1px solid rgba(0,200,100,0.3); color: var(--green); }
+    .meta-scene { background: rgba(240,192,64,0.15); border: 1px solid rgba(240,192,64,0.3); color: var(--gold); }
+    .meta-team { background: rgba(192,96,224,0.15); border: 1px solid rgba(192,96,224,0.3); color: var(--purple); }
+    .meta-year { background: rgba(0,212,255,0.15); border: 1px solid rgba(0,212,255,0.3); color: var(--cyan); }
+
+    .commentary-text { font-size: 16px; line-height: 2.2; color: var(--text-main); text-align: justify; }
+    .commentary-text .highlight { color: var(--gold); font-weight: 700; }
+    .commentary-text .kill { color: var(--red-kpl); font-weight: 900; font-size: 18px; text-shadow: 0 0 10px rgba(224,48,64,0.5); }
+
+    .commentary-info {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      font-size: 11px; color: var(--text-sub); margin-top: 14px;
+      padding-top: 12px; border-top: 1px solid var(--blue-border);
+    }
+
+    .scene-nav {
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px; padding: 10px 20px;
+      background: rgba(0,0,0,0.2);
+      border-top: 1px solid var(--blue-border);
+      flex-shrink: 0;
+    }
+    .scene-nav-btn {
+      padding: 6px 14px; border-radius: 6px;
+      background: rgba(0,212,255,0.1); border: 1px solid var(--blue-border);
+      color: var(--cyan); font-size: 11px; cursor: pointer;
+      transition: all 0.2s; font-weight: 600;
+    }
+    .scene-nav-btn:hover { border-color: var(--cyan); background: rgba(0,212,255,0.2); }
+    .scene-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .scene-nav-info { font-size: 12px; color: var(--text-sub); }
+    .scene-nav-info .current { color: var(--gold); font-weight: 700; }
+
+    .content-extra {
+      padding: 0 20px 16px;
+      border-top: 1px solid var(--blue-border);
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .section-title-small {
+      font-size: 12px; font-weight: 700; color: var(--gold);
+      margin-bottom: 10px; padding-left: 6px;
+      border-left: 3px solid var(--cyan);
+    }
+
+    .match-stats { margin-bottom: 16px; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;
+    }
+    .stat-item {
+      text-align: center; padding: 10px 8px;
+      background: rgba(0,0,0,0.2); border-radius: 8px;
+      border: 1px solid var(--blue-border);
+    }
+    .stat-value { font-size: 18px; font-weight: 900; color: var(--cyan); margin-bottom: 2px; }
+    .stat-name { font-size: 10px; color: var(--text-sub); }
+
+    .player-achievements { margin-bottom: 16px; }
+    .achievement-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .achievement-item {
+      padding: 5px 12px; font-size: 12px;
+      background: rgba(240,192,64,0.1); border: 1px solid rgba(240,192,64,0.3);
+      border-radius: 8px; color: var(--gold);
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    .hero-build { }
+    .build-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+    .build-item {
+      text-align: center; padding: 12px 6px;
+      background: rgba(0,0,0,0.2); border-radius: 8px;
+      border: 1px solid var(--blue-border);
+      transition: all 0.2s; cursor: pointer;
+    }
+    .build-item:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .build-item .build-icon { font-size: 24px; margin-bottom: 6px; }
+    .build-item .build-name { font-size: 11px; color: var(--text-sub); }
+
+    .match-info { margin-top: 16px; }
+    .info-row {
+      display: flex; gap: 8px; align-items: center;
+      padding: 6px 10px; background: rgba(0,0,0,0.2);
+      border-radius: 6px; margin-bottom: 6px;
+    }
+    .info-label { font-size: 11px; color: var(--text-sub); }
+    .info-value { font-size: 12px; color: var(--cyan); font-weight: 600; }
+
+    .hero-analysis-full {
+      background: transparent;
+      padding: 16px 20px;
+      height: 100%;
+      overflow-y: auto;
+    }
+    .hero-analysis-full::-webkit-scrollbar { width: 6px; }
+    .hero-analysis-full::-webkit-scrollbar-track { background: var(--blue-mid); }
+    .hero-analysis-full::-webkit-scrollbar-thumb { background: var(--blue-border); border-radius: 3px; }
+    .hero-analysis-full::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+    
+    .analysis-hero-header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px 20px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 12px;
+      border: 1px solid var(--blue-border);
+      margin-bottom: 16px;
+    }
+    .hero-avatar {
+      width: 64px; height: 64px;
+      background: linear-gradient(135deg, var(--cyan), var(--gold));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px;
+      flex-shrink: 0;
+    }
+    .hero-info { flex: 1; }
+    .hero-name { font-size: 20px; font-weight: 900; color: var(--gold); margin-bottom: 6px; }
+    .hero-meta { display: flex; gap: 12px; }
+    .hero-position { font-size: 12px; padding: 3px 10px; background: rgba(0,212,255,0.15); color: var(--cyan); border-radius: 6px; }
+    .hero-difficulty { font-size: 12px; padding: 3px 10px; background: rgba(240,192,64,0.15); color: var(--gold); border-radius: 6px; }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    
+    .analysis-section {
+      background: rgba(0,0,0,0.15);
+      border: 1px solid var(--blue-border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    
+    .section-title-sm {
+      font-size: 13px; font-weight: 700; color: var(--gold);
+      margin-bottom: 10px; padding-left: 8px;
+      border-left: 3px solid var(--cyan);
+    }
+
+    .skill-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .skill-card {
+      background: rgba(0,0,0,0.2); border: 1px solid var(--blue-border);
+      border-radius: 8px; padding: 12px;
+      transition: all 0.2s;
+    }
+    .skill-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .skill-type { font-size: 10px; color: var(--gold); margin-bottom: 4px; font-weight: 700; }
+    .skill-name { font-size: 13px; font-weight: 700; color: var(--cyan); margin-bottom: 6px; }
+    .skill-desc { font-size: 11px; color: var(--text-sub); line-height: 1.6; }
+
+    .rune-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .rune-card {
+      background: rgba(0,0,0,0.2); border: 1px solid var(--blue-border);
+      border-radius: 8px; padding: 12px 8px;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .rune-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .rune-icon { font-size: 28px; margin-bottom: 4px; }
+    .rune-name { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 3px; }
+    .rune-desc { font-size: 10px; color: var(--text-sub); line-height: 1.5; }
+
+    .combo-list { display: flex; flex-direction: column; gap: 8px; }
+    .combo-card {
+      background: rgba(0,0,0,0.2); border: 1px solid var(--blue-border);
+      border-radius: 8px; padding: 10px 12px;
+      transition: all 0.2s;
+    }
+    .combo-card:hover { border-color: var(--cyan); transform: translateX(4px); }
+    .combo-name { font-size: 12px; font-weight: 700; color: var(--purple); margin-bottom: 4px; }
+    .combo-seq { font-size: 11px; color: var(--cyan); margin-bottom: 4px; font-weight: 600; }
+    .combo-desc { font-size: 10px; color: var(--text-sub); line-height: 1.6; }
+
+    .counter-wrapper { display: flex; flex-direction: column; gap: 12px; }
+    .counter-section { }
+    .counter-section-title { font-size: 11px; font-weight: 700; margin-bottom: 6px; }
+    .counter-section-title.good { color: var(--green); }
+    .counter-section-title.bad { color: var(--red-kpl); }
+    .counter-items { display: flex; flex-wrap: wrap; gap: 6px; }
+    .counter-item {
+      padding: 5px 10px; font-size: 10px;
+      background: rgba(224,48,64,0.1); border: 1px solid rgba(224,48,64,0.3);
+      border-radius: 6px; color: var(--text-main);
+      transition: all 0.2s;
+    }
+    .counter-item:hover { transform: translateY(-2px); }
+    .counter-item.good {
+      background: rgba(0,200,100,0.1); border-color: rgba(0,200,100,0.3);
+    }
+    .counter-item .reason { font-size: 9px; color: var(--text-sub); margin-top: 2px; }
+
+    .partner-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .partner-card {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 12px;
+      background: rgba(0,0,0,0.2); border: 1px solid var(--blue-border);
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+    .partner-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .partner-icon { width: 24px; height: 24px; background: var(--cyan); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .partner-name { font-size: 11px; color: var(--text-main); font-weight: 600; }
+
+    .tips-list { display: flex; flex-direction: column; gap: 6px; }
+    .tip-item {
+      display: flex; gap: 8px; align-items: flex-start;
+      padding: 8px 12px;
+      background: rgba(0,0,0,0.2); border: 1px solid var(--blue-border);
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+    .tip-item:hover { border-color: var(--cyan); }
+    .tip-icon { font-size: 14px; flex-shrink: 0; }
+    .tip-text { font-size: 11px; color: var(--text-sub); line-height: 1.6; }
+
+    .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .hero-stat-item {
+      padding: 10px 8px;
+      background: rgba(0,0,0,0.2); border-radius: 8px;
+      border: 1px solid var(--blue-border);
+      transition: all 0.2s;
+    }
+    .hero-stat-item:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .stat-bar-wrap { margin-bottom: 4px; }
+    .stat-bar {
+      height: 5px; background: var(--blue-mid); border-radius: 3px;
+      overflow: hidden;
+    }
+    .stat-bar-fill {
+      height: 100%; background: linear-gradient(90deg, var(--cyan), var(--gold));
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+    .hero-stat-row { display: flex; justify-content: space-between; align-items: center; }
+    .hero-stat-label { font-size: 9px; color: var(--text-sub); }
+    .hero-stat-value { font-size: 11px; font-weight: 700; color: var(--gold); }
+
+    .event-timeline {
+      background: transparent;
+      padding: 18px 20px;
+    }
+    .event-list { position: relative; padding-left: 24px; }
+    .event-list::before {
+      content: ''; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px;
+      background: linear-gradient(180deg, #1e5fcf, var(--cyan), var(--gold));
+    }
+    .event-item {
+      position: relative; padding: 10px 14px;
+      background: rgba(0,0,0,0.2); border-radius: 8px; margin-bottom: 10px;
+      transition: all 0.2s; cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .event-item:hover { background: rgba(0,100,180,0.2); border-color: var(--cyan); transform: translateX(4px); }
+    .event-item::before {
+      content: ''; position: absolute; left: -20px; top: 15px;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--cyan); border: 2px solid var(--blue-card);
+      transition: all 0.2s;
+    }
+    .event-item:hover::before { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+    .event-year { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 2px; }
+    .event-title { font-size: 12px; color: var(--text-main); margin-bottom: 2px; }
+    .event-desc { font-size: 11px; color: var(--text-sub); }
+
+    footer {
+      text-align: center; padding: 14px; color: var(--text-sub);
+      font-size: 10px; border-top: 1px solid var(--blue-border);
+      position: relative; z-index: 5;
+    }
+    footer p { margin-bottom: 2px; }
+
+    .modal-overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7); z-index: 100; backdrop-filter: blur(4px);
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+      background: var(--blue-mid); border: 1px solid var(--blue-border);
+      border-radius: 16px; padding: 28px; max-width: 600px; width: 90%;
+      position: relative; max-height: 80vh; overflow-y: auto;
+      animation: modalIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @keyframes modalIn { from { opacity: 0; transform: scale(0.9) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-close {
+      position: absolute; top: 14px; right: 18px;
+      font-size: 20px; cursor: pointer; color: var(--text-sub);
+      transition: color 0.2s;
+    }
+    .modal-close:hover { color: var(--text-main); }
+    .modal-box h3 { font-size: 16px; margin-bottom: 12px; color: var(--gold); }
+    .modal-box p { font-size: 13px; line-height: 1.8; color: var(--text-sub); margin-bottom: 10px; }
+
+    .favorite-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+    .favorite-card {
+      background: rgba(0,0,0,0.2); border: 1px solid var(--blue-border);
+      border-radius: 10px; padding: 12px;
+      display: flex; align-items: center; gap: 10px;
+      transition: all 0.2s; cursor: pointer;
+    }
+    .favorite-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .favorite-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 900; color: #fff;
+      flex-shrink: 0;
+    }
+    .favorite-info { flex: 1; min-width: 0; }
+    .favorite-player { font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 2px; }
+    .favorite-scene { font-size: 11px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .favorite-remove {
+      padding: 3px 8px; font-size: 10px;
+      background: rgba(224,48,64,0.15); border: 1px solid var(--red-kpl);
+      color: var(--red-kpl); border-radius: 4px; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .favorite-remove:hover { background: rgba(224,48,64,0.3); }
+    .favorite-empty { text-align: center; padding: 40px; }
+    .favorite-empty .icon { font-size: 48px; margin-bottom: 14px; }
+    .favorite-empty p { font-size: 13px; color: var(--text-sub); margin-bottom: 4px; }
+    .favorite-empty .hint { font-size: 11px; opacity: 0.6; }
+
+    .toast {
+      position: fixed; bottom: 30px; left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: rgba(0,200,100,0.9); color: #fff;
+      padding: 10px 20px; border-radius: 8px; font-size: 13px;
+      z-index: 200; opacity: 0; transition: all 0.3s;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: rgba(224,48,64,0.9); }
+
+    @media (max-width: 900px) {
+      .main-layout { flex-direction: column; }
+      .left-panel { width: 100%; max-height: 300px; }
+      .right-panel { max-height: none; }
+      .right-content-wrapper { min-height: 400px; }
+      .stats-row { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 500px) {
+      header { padding: 10px 16px; }
+      .logo-text { font-size: 13px; }
+      .hero-banner { padding: 20px 16px 12px; }
+      .hero-title { font-size: clamp(18px, 5vw, 24px); }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .main-layout { padding: 0 12px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+
+  <header>
+    <div class="logo-area">
+      <div class="logo-icon">⚔️</div>
+      <span class="logo-text">KPL 高光解说助手</span>
+    </div>
+    <div class="header-badges">
+      <span class="header-badge">AI POWERED</span>
+      <span class="header-badge gold">王者荣耀职业联赛</span>
+      <span class="header-badge version">v2.0 PRO</span>
+    </div>
+  </header>
+
+  <section class="hero-banner">
+    <div class="hero-tag">✦ KPL · ESPORTS · AI COMMENTARY ✦</div>
+    <h1 class="hero-title">
+      <span class="line1">王者荣耀职业联赛</span>
+      <span class="line2">高光解说智能生成系统</span>
+    </h1>
+    <p class="hero-desc">精选 KPL 顶级赛事名场面 · 由 AI 生成热血解说词 · 致敬每一位职业选手</p>
+    <div class="ai-badge">
+      由腾讯系AI工具驱动：
+      <span class="badge-cb">CodeBuddy</span>
+      <span class="badge-ty">腾讯元宝</span>
+      <span class="badge-yq">腾讯元器</span>
+    </div>
+  </section>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-num" id="stat-players">0</div><div class="stat-label">KPL 顶级选手</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-commentaries">0</div><div class="stat-label">名场面解说</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-heroes">0</div><div class="stat-label">英雄登场</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-teams">0</div><div class="stat-label">参赛战队</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-favorites">0</div><div class="stat-label">收藏数量</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-events">0</div><div class="stat-label">历史名场面</div></div>
+  </div>
+
+  <div class="main-layout">
+    <div class="left-panel">
+      <div class="filter-bar">
+        <input class="search-input" id="searchInput" type="text" placeholder="🔍 搜索选手/英雄..." oninput="handleSearch()">
+        <button class="btn btn-gold" onclick="handleRandom()">🎲 随机</button>
+      </div>
+      <div class="filter-bar">
+        <button class="btn btn-outline" onclick="handleShowAll()">📋 全部</button>
+        <button class="btn btn-purple" onclick="showFavorites()">❤️ 收藏</button>
+        <button class="btn btn-primary" onclick="showAbout()">💡 关于</button>
+      </div>
+      <div class="section-title">选择选手 <span class="count" id="playerCount">0 位选手</span></div>
+      <div class="player-list" id="playerGrid"></div>
+    </div>
+
+    <div class="right-panel">
+      <div class="right-tabs">
+        <div class="right-tab active" onclick="switchRightTab('commentary')">🎤 实时解说</div>
+        <div class="right-tab" onclick="switchRightTab('analysis')">⚔️ 英雄分析</div>
+        <div class="right-tab" onclick="switchRightTab('timeline')">📅 历史时间线</div>
+      </div>
+      <div class="right-content-wrapper">
+        <div class="right-tab-content active" id="tab-commentary">
+          <div class="commentary-panel">
+            <div class="panel-header">
+              <div class="panel-title"><div class="dot"></div>实时高光解说</div>
+              <div class="panel-actions">
+                <span class="live-tag">LIVE</span>
+                <button class="action-btn nav" id="prevBtn" onclick="prevScene()" title="上一个">◀</button>
+                <button class="action-btn nav" id="nextBtn" onclick="nextScene()" title="下一个">▶</button>
+                <button class="action-btn copy" id="copyBtn" onclick="copyCommentary()">📋 复制</button>
+                <button class="action-btn favorite" id="favoriteBtn" onclick="toggleFavorite()">❤️ 收藏</button>
+                <button class="action-btn share" id="shareBtn" onclick="shareCommentary()">📤 分享</button>
+                <button class="action-btn play" id="playBtn" onclick="toggleAudio()">🔊 播放</button>
+              </div>
+            </div>
+            <div class="panel-body" id="commentaryBody">
+              <div class="placeholder-text">
+                <div class="icon">🎮</div>
+                <p>点击左侧选手卡片，查看 KPL 高光名场面解说</p>
+                <p class="hint">或点击「随机」按钮，随机播放精彩时刻</p>
+              </div>
+            </div>
+            <div class="content-extra" id="contentExtra" style="display:none;">
+              <div class="match-stats">
+                <div class="section-title-small">📊 比赛数据</div>
+                <div class="stats-grid">
+                  <div class="stat-item"><div class="stat-value" id="stat-kills">0</div><div class="stat-name">击杀数</div></div>
+                  <div class="stat-item"><div class="stat-value" id="stat-deaths">0</div><div class="stat-name">死亡数</div></div>
+                  <div class="stat-item"><div class="stat-value" id="stat-assists">0</div><div class="stat-name">助攻数</div></div>
+                  <div class="stat-item"><div class="stat-value" id="stat-kda">0</div><div class="stat-name">KDA</div></div>
+                  <div class="stat-item"><div class="stat-value" id="stat-damage">0%</div><div class="stat-name">输出占比</div></div>
+                  <div class="stat-item"><div class="stat-value" id="stat-participation">0%</div><div class="stat-name">参团率</div></div>
+                </div>
+              </div>
+              <div class="player-achievements">
+                <div class="section-title-small">🏆 选手成就</div>
+                <div class="achievement-list" id="achievementList"></div>
+              </div>
+              <div class="hero-build">
+                <div class="section-title-small">⚙️ 推荐出装</div>
+                <div class="build-grid" id="buildGrid"></div>
+              </div>
+              <div class="match-info">
+                <div class="section-title-small">🏟️ 赛事信息</div>
+                <div class="info-row"><span class="info-label">赛事:</span><span class="info-value" id="info-match">KPL春季赛</span></div>
+                <div class="info-row"><span class="info-label">赛季:</span><span class="info-value" id="info-season">2024年</span></div>
+                <div class="info-row"><span class="info-label">对阵:</span><span class="info-value" id="info-teams">VS</span></div>
+              </div>
+            </div>
+            <div class="scene-nav" id="sceneNav" style="display:none;">
+              <button class="scene-nav-btn" id="prevSceneBtn" onclick="prevScene()">◀ 上一个</button>
+              <div class="scene-nav-info">第 <span class="current" id="currentSceneNum">1</span> / <span id="totalSceneNum">1</span> 个名场面</div>
+              <button class="scene-nav-btn" id="nextSceneBtn" onclick="nextScene()">下一个 ▶</button>
+            </div>
+          </div>
+        </div>
+        <div class="right-tab-content" id="tab-analysis">
+          <div class="hero-analysis-full">
+            <div class="analysis-hero-header" id="analysisHeroHeader">
+              <div class="hero-avatar">🎮</div>
+              <div class="hero-info">
+                <div class="hero-name" id="analysisHeroName">不知火舞</div>
+                <div class="hero-meta">
+                  <span class="hero-position">法师/刺客</span>
+                  <span class="hero-difficulty">难度：困难</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="analysis-grid">
+              <div class="analysis-section">
+                <div class="section-title-sm">⚔️ 技能</div>
+                <div class="skill-grid" id="skillGrid"></div>
+              </div>
+              
+              <div class="analysis-section">
+                <div class="section-title-sm">📜 铭文</div>
+                <div class="rune-grid" id="runeGrid"></div>
+              </div>
+              
+              <div class="analysis-section">
+                <div class="section-title-sm">🎯 连招</div>
+                <div class="combo-list" id="comboList"></div>
+              </div>
+              
+              <div class="analysis-section">
+                <div class="section-title-sm">⚡ 克制关系</div>
+                <div class="counter-wrapper" id="counterList"></div>
+              </div>
+              
+              <div class="analysis-section">
+                <div class="section-title-sm">🤝 最佳搭档</div>
+                <div class="partner-list" id="partnerList"></div>
+              </div>
+              
+              <div class="analysis-section">
+                <div class="section-title-sm">💡 玩法技巧</div>
+                <div class="tips-list" id="tipsList"></div>
+              </div>
+              
+              <div class="analysis-section">
+                <div class="section-title-sm">📊 属性面板</div>
+                <div class="hero-stats" id="heroStats"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="right-tab-content" id="tab-timeline">
+          <div class="event-timeline">
+            <div class="section-title" style="margin-bottom:14px;">📅 KPL 历史名场面</div>
+            <div class="event-list" id="eventList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>© 2026 KPL 赛事高光解说助手 v2.0 PRO · 服务外包创新创意大赛 D04 赛道参赛作品</p>
+    <p>王者荣耀 / KPL 相关内容版权归腾讯公司所有 · 本作品仅用于比赛创意展示</p>
+  </footer>
+
+  <div class="modal-overlay" id="aboutModal">
+    <div class="modal-box">
+      <span class="modal-close" onclick="closeModal('aboutModal')">✕</span>
+      <h3>🏆 关于本作品</h3>
+      <p><strong>项目名称：</strong>KPL 赛事高光解说助手 v2.0 PRO</p>
+      <p><strong>赛题：</strong>服务外包创新创意大赛 D04 赛道 · 腾讯开悟：电竞多模态内容创作</p>
+      <p><strong>创意核心：</strong>利用腾讯系 AI 工具，将 KPL 职业联赛的精彩名场面转化为生动的 AI 解说词。</p>
+      <p><strong>2.0 PRO 功能：</strong></p>
+      <p>• 选手卡片分组展示（同选手名场面归纳）<br/>• 打字机效果逐字显示解说词<br/>• Triple Kill/Quadra Kill/Penta Kill 高光标记<br/>• 英雄技能、克制关系、属性数据分析<br/>• KPL 历史名场面时间线<br/>• 收藏与分享功能<br/>• 语音播报功能<br/>• 左右分栏沉浸式布局，无需来回滚动</p>
+      <button class="btn btn-primary" onclick="closeModal('aboutModal')">关闭</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="favoriteModal">
+    <div class="modal-box">
+      <span class="modal-close" onclick="closeModal('favoriteModal')">✕</span>
+      <h3>❤️ 我的收藏</h3>
+      <div id="favoriteList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var HERO_DATA = {
+      '不知火舞': {
+        title: '不知火舞 · 魅语',
+        position: '法师/刺客',
+        difficulty: '困难',
+        skills: [
+          { name: '忍蜂', type: '被动', desc: '第三次普攻将造成额外法术伤害并击退敌人，技能命中后回复能量' },
+          { name: '花蝶扇', type: '一技能', desc: '扔出花蝶扇，对路径上的敌人造成法术伤害和减速效果，命中敌人回复能量' },
+          { name: '飞翔龙炎阵', type: '二技能', desc: '向前冲刺并击飞敌人，造成法术伤害，可穿墙' },
+          { name: '必杀·忍蜂', type: '大招', desc: '向前冲刺并造成高额法术伤害，击退路径上的所有敌人' }
+        ],
+        runes: [
+          { icon: '🔴', name: '梦魇', desc: '法术攻击+4.2，法术穿透+2.4' },
+          { icon: '🔵', name: '怜悯', desc: '冷却缩减+1%' },
+          { icon: '🟢', name: '贪婪', desc: '法术吸血+1.6%' }
+        ],
+        combos: [
+          { name: '基础连招', seq: '2技能 → 1技能 → 普攻', desc: '远程消耗，扇子命中后贴脸输出' },
+          { name: '秒人连招', seq: '闪现 → 大招 → 2技能 → 1技能', desc: '开团秒后排，闪现大招开团接控制' },
+          { name: '拉扯连招', seq: '1技能 → 2技能 → 回扇子', desc: '打完就走，利用机动性拉扯' }
+        ],
+        tips: [
+          '前期以发育为主，利用扇子远距离清线',
+          '团战找机会绕后，目标是敌方后排C位',
+          '能量管理很重要，不要无脑放技能',
+          '大招可以穿墙，是很好的位移和开团手段'
+        ],
+        partners: ['裴擒虎', '澜', '公孙离'],
+        counters: {
+          good: [{ name: '妲己', reason: '灵活位移躲妲己技能' }, { name: '安琪拉', reason: '突进贴脸让安琪拉瞄不准' }, { name: '嬴政', reason: '可以快速接近嬴政' }],
+          bad: [{ name: '东皇太一', reason: '大招压制无法操作' }, { name: '张良', reason: '硬控让火舞秀不起来' }, { name: '兰陵王', reason: '隐身偷袭防不胜防' }]
+        },
+        stats: { attack: 20, defense: 30, magic: 95, difficulty: 95, mobility: 90, control: 75 }
+      },
+      '澜': {
+        title: '澜 · 孤猎',
+        position: '刺客',
+        difficulty: '困难',
+        skills: [
+          { name: '狩猎', type: '被动', desc: '普攻和技能对敌人造成真实伤害，目标血量越低伤害越高' },
+          { name: '断空', type: '一技能', desc: '旋转刀刃，对周围敌人造成物理伤害，可在潜水状态下使用' },
+          { name: '破浪', type: '二技能', desc: '潜入水中，获得加速并可穿越地形，下潜期间获得额外移速' },
+          { name: '处决', type: '大招', desc: '将敌人向指定方向推去，造成物理伤害和击飞效果' }
+        ],
+        runes: [
+          { icon: '🔴', name: '异变', desc: '物理攻击+2，物理穿透+3.6' },
+          { icon: '🔵', name: '鹰眼', desc: '物理攻击+0.9，物理穿透+6.4' },
+          { icon: '🟢', name: '隐匿', desc: '物理攻击+1.6，移速+1%' }
+        ],
+        combos: [
+          { name: '基础连招', seq: '2技能 → 1技能 → 普攻', desc: '潜水接近后打出爆发伤害' },
+          { name: '进场连招', seq: '2技能 → 大招 → 1技能 → 普攻', desc: '大招推回关键目标再接输出' },
+          { name: '收割连招', seq: '1技能 → 2技能 → 1技能', desc: '利用被动真伤收割残血' }
+        ],
+        tips: [
+          '澜的核心是利用潜水状态的机动性找机会',
+          '被动真实伤害对坦克也有很高威胁',
+          '大招可以把敌人推回己方阵营',
+          '注意能量管理，潜水需要消耗能量'
+        ],
+        partners: ['不知火舞', '公孙离', '张良'],
+        counters: {
+          good: [{ name: '韩信', reason: '机动性不弱于韩信且有续航' }, { name: '李白', reason: '可以打断李白刷大招' }, { name: '娜可露露', reason: '前期入侵能力更强' }],
+          bad: [{ name: '东皇太一', reason: '大招压制无法操作' }, { name: '张良', reason: '硬控让澜无法进场' }, { name: '老夫子', reason: '大招捆住难逃' }]
+        },
+        stats: { attack: 90, defense: 40, magic: 0, difficulty: 88, mobility: 95, control: 70 }
+      },
+      '镜': {
+        title: '镜 · 炽阳神光',
+        position: '刺客',
+        difficulty: '地狱',
+        skills: [
+          { name: '铸镜', type: '被动', desc: '本体和镜像攻击会给敌人叠加印记，叠满触发斩杀伤害并减少技能冷却' },
+          { name: '开锋', type: '一技能', desc: '向前突进并强化下一次普攻，命中敌人减少一技能冷却' },
+          { name: '裂空', type: '二技能', desc: '对周围敌人造成物理伤害并减速，命中回复生命' },
+          { name: '见影', type: '大招', desc: '创造镜像空间，本体和镜像交换位置并造成伤害，飞雷神操作基础' }
+        ],
+        runes: [
+          { icon: '🔴', name: '异变', desc: '物理攻击+2，物理穿透+3.6' },
+          { icon: '🔵', name: '鹰眼', desc: '物理攻击+0.9，物理穿透+6.4' },
+          { icon: '🟢', name: '隐匿', desc: '物理攻击+1.6，移速+1%' }
+        ],
+        combos: [
+          { name: '基础连招', seq: '1技能 → 2技能 → 普攻', desc: '常规输出连招，快速叠印记' },
+          { name: '飞雷神', seq: '大招 → 1技能 → 换位 → 1技能 → 换位', desc: '经典飞雷神，大招内无限换位' },
+          { name: '秒人连招', seq: '1技能 → 大招 → 2技能 → 普攻 → 1技能', desc: '全技能倾泻，瞬间爆发' }
+        ],
+        tips: [
+          '镜的上限极高，需要大量练习飞雷神',
+          '大招内镜像和本体同步攻击，伤害翻倍',
+          '利用被动印记的斩杀效果收割',
+          '可以利用镜像探草、骗技能'
+        ],
+        partners: ['张良', '东皇太一', '孙膑'],
+        counters: {
+          good: [{ name: '娜可露露', reason: '操作上限更高' }, { name: '韩信', reason: '持续输出能力更强' }, { name: '李白', reason: '可以在李白大招期间反打' }],
+          bad: [{ name: '东皇太一', reason: '大招压制无法操作' }, { name: '张良', reason: '硬控打断飞雷神' }, { name: '老夫子', reason: '大招捆住无法换位' }]
+        },
+        stats: { attack: 95, defense: 35, magic: 10, difficulty: 98, mobility: 92, control: 60 }
+      },
+      '花木兰': {
+        title: '花木兰 · 冠军飞将',
+        position: '战士',
+        difficulty: '困难',
+        skills: [
+          { name: '长城巡守者', type: '被动', desc: '轻剑形态增加移速，普攻叠加印记；重剑形态免伤并减少攻击速度' },
+          { name: '空裂斩', type: '一技能', desc: '轻剑：快速挥砍两段；重剑：蓄力砸地造成伤害和沉默' },
+          { name: '旋舞之华', type: '二技能', desc: '轻剑：投掷短剑减速敌人；重剑：旋转剑气持续推人' },
+          { name: '绽放刀锋', type: '大招', desc: '切换武器形态，轻剑切重剑造成范围伤害，重剑切轻剑增加攻速' }
+        ],
+        runes: [
+          { icon: '🔴', name: '异变', desc: '物理攻击+2，物理穿透+3.6' },
+          { icon: '🔵', name: '鹰眼', desc: '物理攻击+0.9，物理穿透+6.4' },
+          { icon: '🟢', name: '隐匿', desc: '物理攻击+1.6，移速+1%' }
+        ],
+        combos: [
+          { name: '沉默连招', seq: '2技能 → 1技能 → 普攻 → 大招', desc: '轻剑快速打出沉默后切重剑' },
+          { name: '秒人连招', seq: '轻剑沉默 → 重剑2技能 → 重剑1技能', desc: '沉默后接重剑满蓄力爆发' },
+          { name: '守家连招', seq: '重剑2技能推回 → 重剑1技能蓄力', desc: '把敌人推到塔下反打' }
+        ],
+        tips: [
+          '轻剑形态机动性强，重剑形态爆发高免伤强',
+          '轻剑要快速打出沉默是关键',
+          '重剑一技能蓄力越久伤害越高',
+          '重剑二技能可以推人，开团和保人都很强'
+        ],
+        partners: ['张良', '孙膑', '大乔'],
+        counters: {
+          good: [{ name: '典韦', reason: '沉默让典韦开不出大招' }, { name: '亚瑟', reason: '灵活躲亚瑟技能' }, { name: '程咬金', reason: '制裁之刃克制回血' }],
+          bad: [{ name: '貂蝉', reason: '真伤无视免伤' }, { name: '公孙离', reason: '太灵活打不到' }, { name: '马可波罗', reason: '真伤克制坦克' }]
+        },
+        stats: { attack: 85, defense: 75, magic: 0, difficulty: 88, mobility: 75, control: 85 }
+      },
+      '干将莫邪': {
+        title: '干将莫邪 · 久胜战神',
+        position: '法师',
+        difficulty: '困难',
+        skills: [
+          { name: '嗜杀剑气', type: '被动', desc: '飞剑命中敌人后增加法术强度，可叠加多层' },
+          { name: '护主邪冢', type: '一技能', desc: '干将将剑冢插入地中，造成伤害并击退敌人' },
+          { name: '雌雄双剑', type: '二/三技能', desc: '向前方发射双剑，交汇点伤害翻倍，远近距离各一套' },
+          { name: '剑来', type: '大招', desc: '召唤四把飞剑攻击指定方向，立即刷新二、三技能' }
+        ],
+        runes: [
+          { icon: '🔴', name: '梦魇', desc: '法术攻击+4.2，法术穿透+2.4' },
+          { icon: '🔵', name: '怜悯', desc: '冷却缩减+1%' },
+          { icon: '🟢', name: '狩猎', desc: '移速+1%，攻速+1%' }
+        ],
+        combos: [
+          { name: '基础消耗', seq: '2技能 → 3技能', desc: '远近双剑交替消耗敌人' },
+          { name: '爆发连招', seq: '大招 → 3技能 → 2技能 → 1技能', desc: '大招刷新技能，短时间倾泻全部伤害' },
+          { name: '自保连招', seq: '1技能 → 2技能 → 3技能', desc: '一技能推开敌人后反打' }
+        ],
+        tips: [
+          '干将的核心是预判敌人走位',
+          '双剑交汇点伤害最高，要练好准度',
+          '大招可以刷新二三技能，爆发极高',
+          '一技能是唯一自保技能，谨慎使用'
+        ],
+        partners: ['东皇太一', '张良', '牛魔'],
+        counters: {
+          good: [{ name: '嬴政', reason: '射程更远伤害更高' }, { name: '姜子牙', reason: '消耗能力更强' }, { name: '周瑜', reason: '可以远距离安全输出' }],
+          bad: [{ name: '兰陵王', reason: '隐身切后排无自保能力' }, { name: '阿轲', reason: '背后突进无法应对' }, { name: '上官婉儿', reason: '飞天无法选中' }]
+        },
+        stats: { attack: 10, defense: 25, magic: 98, difficulty: 90, mobility: 30, control: 40 }
+      },
+      '伽罗': {
+        title: '伽罗 · 太华',
+        position: '射手',
+        difficulty: '简单',
+        skills: [
+          { name: '破魔之箭', type: '被动', desc: '普攻对护盾造成双倍伤害，开启一技能后附带法术伤害和减速' },
+          { name: '渡灵之箭', type: '一技能', desc: '开启后增加射程和法术伤害，但会消耗法力值' },
+          { name: '静默之箭', type: '二技能', desc: '发射沉默箭，造成伤害和沉默效果' },
+          { name: '纯净之域', type: '大招', desc: '召唤法阵，范围内友军增加暴击率，法阵内击杀敌人延长持续时间' }
+        ],
+        runes: [
+          { icon: '🔴', name: '无双', desc: '暴击率+0.7%，暴击效果+3.6%' },
+          { icon: '🔵', name: '鹰眼', desc: '物理攻击+0.9，物理穿透+6.4' },
+          { icon: '🟢', name: '夺萃', desc: '物理吸血+1.6%' }
+        ],
+        combos: [
+          { name: '基础输出', seq: '一技能开启 → 普攻 → 普攻', desc: '保持一技能开启，持续输出' },
+          { name: '防切连招', seq: '2技能沉默 → 拉开距离 → 普攻', desc: '有人切先沉默再拉开距离' },
+          { name: '团战站位', seq: '大招 → 一技能 → 普攻', desc: '在大招范围内输出，暴击率更高' }
+        ],
+        tips: [
+          '伽罗是大后期射手，前期以发育为主',
+          '一技能开启后射程很远，但耗蓝严重',
+          '二技能沉默是很好的自保手段',
+          '大招范围内暴击率提升，团战尽量站在圈内'
+        ],
+        partners: ['牛魔', '张飞', '蔡文姬'],
+        counters: {
+          good: [{ name: '后羿', reason: '射程更远，前期压制' }, { name: '鲁班七号', reason: '有沉默和减速，更安全' }, { name: '黄忠', reason: '可以在黄忠大招外点塔' }],
+          bad: [{ name: '兰陵王', reason: '隐身切后排无位移' }, { name: '阿轲', reason: '高爆发秒人' }, { name: '司马懿', reason: '沉默加突进' }]
+        },
+        stats: { attack: 98, defense: 18, magic: 10, difficulty: 60, mobility: 25, control: 65 }
+      },
+      '马可波罗': {
+        title: '马可波罗 · 暗影游猎',
+        position: '射手',
+        difficulty: '困难',
+        skills: [
+          { name: '连锁反应', type: '被动', desc: '普攻和技能叠加大招印记，叠满触发真实伤害' },
+          { name: '华丽左轮', type: '一技能', desc: '向指定方向连续射击，命中敌人回复能量' },
+          { name: '漫游之枪', type: '二技能', desc: '向指定方向翻滚位移，并强化下一次普攻' },
+          { name: '狂热弹幕', type: '大招', desc: '向周围散射弹幕，造成持续伤害和减速，可移动施法' }
+        ],
+        runes: [
+          { icon: '🔴', name: '红月', desc: '攻速+1.6%，暴击率+0.5%' },
+          { icon: '🔵', name: '鹰眼', desc: '物理攻击+0.9，物理穿透+6.4' },
+          { icon: '🟢', name: '狩猎', desc: '移速+1%，攻速+1%' }
+        ],
+        combos: [
+          { name: '消耗连招', seq: '1技能 → 普攻', desc: '一技能扫满被动再普攻输出' },
+          { name: '进场连招', seq: '1技能叠被动 → 大招转', desc: '被动叠满后大招进场真伤爆炸' },
+          { name: '拉扯连招', seq: '2技能 → 1技能 → 2技能', desc: '利用二技能位移灵活拉扯' }
+        ],
+        tips: [
+          '马可波罗核心是被动真伤，叠满后伤害爆炸',
+          '一技能要准，尽量多命中叠被动',
+          '大招进场时机很重要，不要太早送',
+          '二技能是唯一位移，谨慎使用'
+        ],
+        partners: ['瑶', '孙膑', '大乔'],
+        counters: {
+          good: [{ name: '伽罗', reason: '真伤加位移，更好打坦克' }, { name: '后羿', reason: '机动性强不容易被切' }, { name: '狄仁杰', reason: '持续输出能力更强' }],
+          bad: [{ name: '张飞', reason: '护盾挡真伤' }, { name: '项羽', reason: '太肉秒不掉' }, { name: '白起', reason: '嘲讽控制加坦度' }]
+        },
+        stats: { attack: 88, defense: 30, magic: 0, difficulty: 82, mobility: 80, control: 55 }
+      },
+      '马超': {
+        title: '马超 · 神威',
+        position: '战士',
+        difficulty: '困难',
+        skills: [
+          { name: '魔影突袭', type: '被动', desc: '每次拾取冷晖枪都会强化下一次普攻，造成额外伤害并回复生命' },
+          { name: '萧索之刃', type: '一技能', desc: '投掷冷晖枪，命中敌人后造成伤害并拾取强化普攻' },
+          { name: '日落孤枪', type: '二技能', desc: '召唤冷晖枪从天而降，造成伤害和减速' },
+          { name: '万刃归鞘', type: '大招', desc: '召唤远处的冷晖枪飞回，路径上造成伤害，可多次释放' }
+        ],
+        runes: [
+          { icon: '🔴', name: '异变', desc: '物理攻击+2，物理穿透+3.6' },
+          { icon: '🔵', name: '鹰眼', desc: '物理攻击+0.9，物理穿透+6.4' },
+          { icon: '🟢', name: '狩猎', desc: '移速+1%，攻速+1%' }
+        ],
+        combos: [
+          { name: '基础连招', seq: '2技能 → 1技能 → 强化普攻', desc: '插枪捡枪打强化普攻' },
+          { name: '进场连招', seq: '大招 → 强化普攻 → 大招 → 强化普攻', desc: '大招接枪连续戳刺' },
+          { name: '收割连招', seq: '1技能 → 捡枪 → 2技能 → 捡枪', desc: '利用移速优势持续追击' }
+        ],
+        tips: [
+          '马超核心是移速，移速越高伤害越高',
+          '每次捡枪都有强化普攻，要保持节奏',
+          '大招可以远程收枪，远距离消耗',
+          '注意枪的位置，利用枪的位置走位'
+        ],
+        partners: ['孙膑', '大乔', '张飞'],
+        counters: {
+          good: [{ name: '关羽', reason: '持续输出能力更强' }, { name: '老夫子', reason: '可以拉扯老夫子' }, { name: '吕布', reason: '灵活躲吕布大招' }],
+          bad: [{ name: '王昭君', reason: '减速减移速就废了' }, { name: '妲己', reason: '爆发秒人不给操作空间' }, { name: '张良', reason: '硬控无法移动' }]
+        },
+        stats: { attack: 92, defense: 45, magic: 0, difficulty: 95, mobility: 95, control: 45 }
+      },
+      '公孙离': {
+        title: '公孙离 · 祈雪灵祝',
+        position: '射手',
+        difficulty: '地狱',
+        skills: [
+          { name: '晚云落', type: '被动', desc: '普攻叠加印记，叠满造成爆炸伤害和减少技能冷却' },
+          { name: '霜叶舞', type: '一技能', desc: '将纸伞留在原地，位移一段距离，可回伞返回' },
+          { name: '孤鹜断霞', type: '二技能', desc: '旋转纸伞击落飞行物，造成范围伤害' },
+          { name: '云霓闲', type: '大招', desc: '击退前方敌人并造成伤害，纸伞留在命中位置' }
+        ],
+        runes: [
+          { icon: '🔴', name: '红月', desc: '攻速+1.6%，暴击率+0.5%' },
+          { icon: '🔵', name: '鹰眼', desc: '物理攻击+0.9，物理穿透+6.4' },
+          { icon: '🟢', name: '狩猎', desc: '移速+1%，攻速+1%' }
+        ],
+        combos: [
+          { name: '消耗连招', seq: '1技能过去 → 普攻 → 回伞', desc: '打一套就走，安全消耗' },
+          { name: '开团连招', seq: '大招推开 → 1技能 → 普攻 → 2技能', desc: '大招开团接位移输出' },
+          { name: '秀操作', seq: '1技能 → 2技能 → 大招 → 回伞', desc: '多段位移，让敌人摸不到' }
+        ],
+        tips: [
+          '公孙离是最灵活的射手，多段位移秀翻对面',
+          '二技能可以挡飞行物，挡关键技能',
+          '回伞可以回去，但要注意伞的位置',
+          '被动印记爆炸伤害很高，尽量叠满'
+        ],
+        partners: ['大乔', '孙膑', '瑶'],
+        counters: {
+          good: [{ name: '伽罗', reason: '灵活位移可以贴脸' }, { name: '后羿', reason: '太灵活让后羿瞄不准' }, { name: '狄仁杰', reason: '位移多不怕控制' }],
+          bad: [{ name: '东皇太一', reason: '大招压制无法操作' }, { name: '张良', reason: '硬控让阿离秀不起来' }, { name: '兰陵王', reason: '隐身偷袭防不胜防' }]
+        },
+        stats: { attack: 85, defense: 22, magic: 0, difficulty: 98, mobility: 98, control: 65 }
+      },
+      '裴擒虎': {
+        title: '裴擒虎 · 梅西',
+        position: '刺客',
+        difficulty: '困难',
+        skills: [
+          { name: '寸劲', type: '被动', desc: '人形态普攻造成法术伤害；虎形态普攻造成物理伤害并回复能量' },
+          { name: '冲拳式', type: '一技能', desc: '人形态：发射气功造成伤害；虎形态：向指定方向扑击' },
+          { name: '气守式', type: '二技能', desc: '人形态：生成护盾并增加攻速；虎形态：位移并造成伤害' },
+          { name: '虎啸风生', type: '大招', desc: '切换形态，人形态变虎增加移速攻速；虎形态变人远程消耗' }
+        ],
+        runes: [
+          { icon: '🔴', name: '纷争', desc: '物理攻击+2.5，物理吸血+0.5%' },
+          { icon: '🔵', name: '鹰眼', desc: '物理攻击+0.9，物理穿透+6.4' },
+          { icon: '🟢', name: '狩猎', desc: '移速+1%，攻速+1%' }
+        ],
+        combos: [
+          { name: '人形态消耗', seq: '1技能 → 2技能 → 普攻', desc: '人形态远距离消耗' },
+          { name: '虎形态进场', seq: '2技能 → 1技能 → 普攻', desc: '虎形态突进打出爆发' },
+          { name: '双形态切换', seq: '人形态消耗 → 大招变虎 → 进场输出', desc: '先消耗再进场的经典节奏' }
+        ],
+        tips: [
+          '裴擒虎前期很强，要抓紧节奏入侵',
+          '人形态远程消耗，虎形态进场收割',
+          '虎形态二技能可以翻墙，机动性强',
+          '后期相对乏力，要尽早结束比赛'
+        ],
+        partners: ['不知火舞', '大乔', '孙膑'],
+        counters: {
+          good: [{ name: '娜可露露', reason: '前期更强可以入侵' }, { name: '韩信', reason: '双形态更灵活' }, { name: '李白', reason: '前期野区压制' }],
+          bad: [{ name: '东皇太一', reason: '反野容易被反蹲' }, { name: '张飞', reason: '太肉打不动' }, { name: '项羽', reason: '前期也打不动' }]
+        },
+        stats: { attack: 85, defense: 50, magic: 30, difficulty: 85, mobility: 85, control: 55 }
+      },
+      '王昭君': {
+        title: '王昭君 · 凤凰于飞',
+        position: '法师',
+        difficulty: '简单',
+        skills: [
+          { name: '冰封之心', type: '被动', desc: '普攻附带冰冷效果，减少敌人移速和攻速，第三次普攻造成额外伤害' },
+          { name: '禁锢寒霜', type: '一技能', desc: '在指定区域召唤寒冰，对范围内敌人造成伤害和冰冻' },
+          { name: '凋零冰晶', type: '二技能', desc: '在指定位置召唤冰晶，造成伤害和减速' },
+          { name: '凛冬已至', type: '大招', desc: '召唤暴风雪，对范围内敌人造成持续伤害和减速' }
+        ],
+        runes: [
+          { icon: '🔴', name: '梦魇', desc: '法术攻击+4.2，法术穿透+2.4' },
+          { icon: '🔵', name: '怜悯', desc: '冷却缩减+1%' },
+          { icon: '🟢', name: '狩猎', desc: '移速+1%，攻速+1%' }
+        ],
+        combos: [
+          { name: '基础连招', seq: '2技能 → 1技能 → 大招', desc: '先减速再冻住接大招' },
+          { name: '预判冻人', seq: '大招 → 1技能预判', desc: '大招减速后再预判冰冻' },
+          { name: '守塔连招', seq: '大招清兵 → 2技能 → 1技能', desc: '大招快速清兵线' }
+        ],
+        tips: [
+          '王昭君控制很强，团战作用很大',
+          '一技能预判很重要，冻住C位就赢了',
+          '大招范围大，清兵和团战都很强',
+          '可以大招封路，限制敌人走位'
+        ],
+        partners: ['黄忠', '伽罗', '后羿'],
+        counters: {
+          good: [{ name: '妲己', reason: '控制更稳定范围更大' }, { name: '安琪拉', reason: '团战作用更强' }, { name: '不知火舞', reason: '有硬控不怕突进' }],
+          bad: [{ name: '兰陵王', reason: '隐身切后排' }, { name: '赵云', reason: '大招击飞打断' }, { name: '韩信', reason: '多段位移难冻住' }]
+        },
+        stats: { attack: 20, defense: 30, magic: 92, difficulty: 65, mobility: 35, control: 90 }
+      },
+      '大司命': {
+        title: '大司命 · 暗都幽使',
+        position: '打野',
+        difficulty: '简单',
+        skills: [
+          { name: '天命', type: '被动', desc: '技能和普攻命中敌人会回复生命值，对低血量敌人造成斩杀伤害' },
+          { name: '百解', type: '一技能', desc: '释放符咒，造成法术伤害和减速，可叠加层数' },
+          { name: '矢志不退', type: '二技能', desc: '向前冲锋，造成伤害并获得护盾和韧性' },
+          { name: '百解祭阵', type: '大招', desc: '召唤法阵，范围内造成持续伤害和斩杀效果' }
+        ],
+        runes: [
+          { icon: '🔴', name: '梦魇', desc: '法术攻击+4.2，法术穿透+2.4' },
+          { icon: '🔵', name: '心眼', desc: '攻速+0.6%，法术穿透+6.4' },
+          { icon: '🟢', name: '狩猎', desc: '移速+1%，攻速+1%' }
+        ],
+        combos: [
+          { name: '基础连招', seq: '2技能 → 1技能 → 普攻', desc: '突进后接技能输出' },
+          { name: '大招进场', seq: '2技能 → 大招 → 1技能', desc: '大招范围内持续输出' },
+          { name: '收割连招', seq: '1技能 → 2技能 → 普攻', desc: '利用被动斩杀效果收割' }
+        ],
+        tips: [
+          '大司命是法伤打野，续航能力很强',
+          '被动斩杀效果对低血量敌人威胁大',
+          '二技能是突进也是保命技能',
+          '大招范围内站着就能打输出'
+        ],
+        partners: ['张良', '孙膑', '牛魔'],
+        counters: {
+          good: [{ name: '东皇太一', reason: '持续输出能力更强' }, { name: '张飞', reason: '真伤克制护盾' }, { name: '牛魔', reason: '有续航有输出' }],
+          bad: [{ name: '马可波罗', reason: '真伤加位移不好打' }, { name: '伽罗', reason: '手长点不到' }, { name: '百里守约', reason: '远程消耗' }]
+        },
+        stats: { attack: 30, defense: 65, magic: 80, difficulty: 60, mobility: 70, control: 50 }
+      },
+      '苏烈': {
+        title: '苏烈 · 玄武志',
+        position: '坦克/辅助',
+        difficulty: '简单',
+        skills: [
+          { name: '不屈铁壁', type: '被动', desc: '死亡后进入不屈状态，期间可以被队友点亮烽火台复活' },
+          { name: '烽烟踏破', type: '一技能', desc: '强化下三次普攻，第三下造成击飞' },
+          { name: '所向披靡', type: '二技能', desc: '蓄力冲锋，将敌人向两侧推开，造成伤害和减速' },
+          { name: '豪烈万军', type: '大招', desc: '蓄力后砸向地面，造成范围伤害和击飞，蓄力越久范围越大' }
+        ],
+        runes: [
+          { icon: '🔴', name: '宿命', desc: '攻速+1%，最大生命+33.7，物理防御+2.3' },
+          { icon: '🔵', name: '虚空', desc: '最大生命+37.5，冷却缩减+0.6%' },
+          { icon: '🟢', name: '调和', desc: '最大生命+45，移速+0.4%，每5秒回血+5.2' }
+        ],
+        combos: [
+          { name: '开团连招', seq: '闪现 → 大招 → 2技能 → 1技能', desc: '闪现大招开团接控制' },
+          { name: '保护连招', seq: '大招 → 2技能 → 1技能', desc: '有人切后排就反手控住' },
+          { name: '连招技巧', seq: '1技能 → 普攻三下 → 大招', desc: '一技能提前叠好被动' }
+        ],
+        tips: [
+          '苏烈控制很足，开团能力强',
+          '被动复活可以让队友点灯，很关键',
+          '大招蓄力越久范围越大，击飞越高',
+          '二技能可以把敌人推开，保护后排'
+        ],
+        partners: ['黄忠', '伽罗', '王昭君'],
+        counters: {
+          good: [{ name: '张飞', reason: '开团能力更强' }, { name: '牛魔', reason: '控制更足' }, { name: '项羽', reason: '有复活更肉' }],
+          bad: [{ name: '不知火舞', reason: '灵活躲技能' }, { name: '王昭君', reason: '减速让苏烈摸不到' }, { name: '甄姬', reason: '弹弹乐控制很烦' }]
+        },
+        stats: { attack: 55, defense: 92, magic: 10, difficulty: 55, mobility: 45, control: 92 }
+      }
+    };
+
+    var KPL_DATA = [
+      { id: 1, player: '一诺', hero: '公孙离', role: '射手', team: 'AG超玩会', scene: '射手肉身开团', avatar: '一', color: '#1e8fff', year: '2024', commentary: '中路兵线交汇，双方在互相试探！看一诺！他动了！二技能起手挡掉飞行物，秒接一技能上前——他不是在消耗，他是在开团！大招孤鹜断霞极限角度推出，将对方的公孙离和举盾的盾山，像保龄球一样双双撞向自家队友的枪口！我的天！射手肉身开团，还推回了两个关键单位！伞还在原地，净化秒解，回伞潇洒离去，留下被集火秒杀的敌方双人组！这就是顶级射手的魄力与操作！', date: '2024-08-15', match: 'AG超玩会 vs 狼队', score: '3:2' },
+      { id: 2, player: '钟意', hero: '裴擒虎', role: '战士', team: 'AG超玩会', scene: '逆风四连超凡', avatar: '钟', color: '#e08020', year: '2024', commentary: '绝境了！AG正面濒临崩溃！但钟意的老虎还在侧面虎视眈眈！他切入了！虎形态扑向残血的孙尚香，秒切人形态强化普攻，收下！太乙真人开不出大招，被两爪带走！女娲想框，老虎再次化身猛虎越过墙体重击！<span class="kill">Triple Kill</span>！还剩一个大司命想跑，钟意如同真正的猎手，人形态气功波精准锁敌——<span class="kill">Quadra Kill</span>！四连超凡！', date: '2024-09-02', match: 'AG超玩会 vs eStar', score: '3:1' },
+      { id: 3, player: 'Fly', hero: '花木兰', role: '战士', team: '狼队', scene: '一打五绝境重生', avatar: 'F', color: '#20c060', year: '2024', commentary: 'Fly的花木兰被包围了！一打五！但他丝毫没有退意！重剑一技能秒拍，先收掉残血老夫子！切换轻剑，沉默杀贴脸诸葛亮，一套连招带走！露娜月下无限连想秀，Fly的重剑精准一拍打断，接二技能回推！<span class="kill">Triple Kill</span>！东皇太一大招咬住，但Fly的队友赶到了，东皇也应声倒地！', date: '2024-08-20', match: '狼队 vs eStar', score: '3:2' },
+      { id: 4, player: 'Fly', hero: '花木兰', role: '战士', team: '狼队', scene: '天神下凡守家', avatar: 'F', color: '#20c060', year: '2017', commentary: '水晶仅剩丝血，AG五人抱团压到QG高地，兵线已经咬到水晶外壳！所有人都在退守，看Fly！他蹲在侧翼草丛没动！等AG三人站位重叠的瞬间，轻剑突进切换重剑——二技能旋舞之华直接沉默前排，秒接一技能长城巡守蓄力满额！轰！重剑的剑气直接把公孙离、后羿、东皇太一三个核心推到QG防御塔下！秒切轻剑收割残血，最后一技能冷却转好直接带走想跑的辅助！丝血水晶面前，花木兰一人拦住了整支队伍的推进！', date: '2017-12-23', match: 'QGhappy vs AG超玩会', score: '4:2' },
+      { id: 5, player: '花海', hero: '澜', role: '刺客', team: 'eStar', scene: '高地死亡之舞三杀', avatar: '海', color: '#00d4aa', year: '2024', commentary: '要一波了！花海的澜化身鲨鱼，直接冲上了敌方高地！二技能断空在兵线和英雄间飞速旋转，第一个目标是上官婉儿，飞天？不给你机会，大招直接推断！刷新技能，再刮！盾山举盾也无济于事，被澜的刀锋撕裂！裴擒虎想跳走，花海如同附骨之疽，潜水追上，最后一刀斩下！<span class="kill">Triple Kill</span>！在敌方水晶前，花海的澜上演了一场死亡之舞！', date: '2024-09-05', match: 'eStar vs WB', score: '3:1' },
+      { id: 6, player: '花海', hero: '马可波罗', role: '射手', team: 'eStar', scene: '真伤大招四杀', avatar: '海', color: '#00d4aa', year: '2023', commentary: '龙坑团战混战成一团，狼队的坦克顶在最前面，后排C位站在远处疯狂输出！看花海的马可波罗！他卡在龙坑侧面的草丛里，等狼队三人站位重叠的瞬间，一技能华丽左轮扫满能量，直接大招狂热弹幕进场！真伤的子弹直接糊到虞姬、王昭君、张飞身上，三秒的转火直接把三个人的血线压到斩杀线！最后一段大招位移接一技能收掉想跑的打野！<span class="kill">Quadra Kill</span>！马可的大招像绞肉机一样转个不停！', date: '2023-08-12', match: 'eStar vs 狼队', score: '4:2' },
+      { id: 7, player: '清融', hero: '不知火舞', role: '法师', team: 'eStar', scene: '闪现爆发收割四人', avatar: '清', color: '#ff6090', year: '2024', commentary: '清融的火舞，在侧面寻找机会！就是现在！闪现接大招必杀忍蜂，目标直指后排的敖隐！一套爆发，敖隐甚至没来得及开出大招就被瞬间融化！但清融的表演还没结束，一技能踢起甄姬，接扇子秒杀！姬小满冲上来，被灵活走位躲开关键控制，反手一套将其带走！夏侯惇残血想撤，最后一柄花蝶扇划过战场，精准收下！<span class="kill">Quadra Kill</span>！清融的不知火舞，如同鬼魅般穿梭战场！', date: '2024-09-08', match: 'eStar vs TTG', score: '3:0' },
+      { id: 8, player: '暖阳', hero: '镜', role: '刺客', team: 'TS', scene: '飞雷神五杀', avatar: '暖', color: '#ff8030', year: '2020', commentary: '局势已经崩到悬崖边，VG五人抱着主宰先锋压到TS高地，兵线已经进了水晶！看暖阳的镜！他蹲在自家红区草丛没露头，等VG射手和法师走到龙坑边缘的瞬间，大招见影直接开启！本体和镜像来回换位，二技能裂空刮到三人直接叠满印记，一技能开锋突进接强化普攻秒掉残血辅助！镜像换位躲掉甄姬的大招，回头一技能戳死射手，最后一记飞雷神换位接大招斩杀收掉想跑的对抗路！<span class="kill">Penta Kill</span>！五杀！镜的大招像永动机一样转个不停！', date: '2020-06-12', match: 'TS vs VG', score: '3:2' },
+      { id: 9, player: '久诚', hero: '干将莫邪', role: '法师', team: 'Hero', scene: '四剑瞬秒双C', avatar: '久', color: '#6040c0', year: '2018', commentary: '中路河道团一触即发，双方辅助都在抢视野，EDG.M的两个C位站在后排疯狂输出！看久诚的干将莫邪！他卡在草丛边缘没露头，等对面射手和法师站定的瞬间，一技能护主邪冢推开突脸的刺客，秒接二三技能四剑齐发！全中了！四道剑气直接灌到马可波罗和武则天身上，两个C位瞬间蒸发！剩下四个残血被eStar众人轻松收割！干将的飞剑快到只剩残影，四剑的落点完全预判了对手的走位！', date: '2018-12-22', match: 'Hero久竞 vs EDG.M', score: '4:3' },
+      { id: 10, player: '钎城', hero: '伽罗', role: '射手', team: 'TTG', scene: '高地超远守家', avatar: '钎', color: '#40c080', year: '2022', commentary: '水晶只剩半血，狼队五人抱着兵线压到TTG高地，伽罗的射程根本够不到前排的坦克！所有人都以为TTG要输了，看钎城！他没退！站在高地塔最内侧开一技能渡灵之箭，超远射程直接点到后排的虞姬！点了两下，虞姬直接残血交闪！秒接普攻收掉！旁边的小乔想放技能，被伽罗的被动破魔之箭沉默，三下普攻直接带走！辅助想保，被最后一发暴击点死！<span class="kill">Triple Kill</span>！伽罗的箭矢像长了眼睛一样！', date: '2022-06-12', match: 'TTG vs 狼队', score: '4:3' },
+      { id: 11, player: '无畏', hero: '马超', role: '战士', team: 'AG超玩会', scene: '收枪穿梭四杀', avatar: '无', color: '#d04060', year: '2024', commentary: '风暴龙王团战胶着，狼队三人抱团守龙，马超的冷晖枪插在龙坑四周！看无畏！他蹲在龙坑上方的草丛里，等狼队C位走位的瞬间，收枪接一技能突进，戳起射手直接秒掉！二技能插枪接大招万刃归鞘位移，收回的冷晖枪直接刮死想放技能的法师！剩下两个残血想跑，无缝衔接收枪位移追上，最后两记普攻收尾！<span class="kill">Quadra Kill</span>！马超的冷晖枪像长了脚一样！', date: '2024-05-18', match: 'AG超玩会 vs 狼队', score: '3:1' },
+      { id: 12, player: '长生', hero: '王昭君', role: '法师', team: 'AG超玩会', scene: '精准冰冻双C', avatar: '长', color: '#00c8ff', year: '2024', commentary: '蓝BUFF争夺战，技能乱飞！长生的王昭君，一个精妙的预判二技能禁锢寒霜！放在了鲁班七号闪现后的位置！中了！不仅冻住了鲁班，连带着旁边的大司命也一同化为冰雕！完美的控制！AG所有人的火力瞬间跟上，敌方双C在冰封中蒸发！', date: '2024-09-10', match: 'AG超玩会 vs Hero', score: '3:0' },
+      { id: 13, player: '渲染', hero: '马超', role: '战士', team: 'AG超玩会', scene: '枪若游龙五杀', avatar: '渲', color: '#c040e0', year: '2024', commentary: '看渲染的马超进场了！开启疾跑和大招，他像一道银色的闪电在人群中穿梭！第一枪，带走残血杨戬！回身再戳，目标朵莉亚！孙策开船撞来，被灵性走位扭开，反手一枪！戈娅在后方疯狂扫射，但渲染的目标就是她！顶着沈梦溪的炸弹，万军丛中直取C位，又一枪！戈娅倒下！沈梦溪还想跑，冷却完毕的冷晖枪如影随形——<span class="kill">Penta Kill</span>！五杀！', date: '2024-09-15', match: 'AG超玩会 vs TTG', score: '3:2' },
+      { id: 14, player: '大帅', hero: '苏烈', role: '坦克', team: 'AG超玩会', scene: '闪现大招完美开团', avatar: '帅', color: '#e03040', year: '2024', commentary: '二打四！AG只有大帅的苏烈和一诺在龙坑！能走吗？不，大帅选择了战斗！闪现！大招豪烈万军毫不犹豫地砸下，将靠在一起的娜可露露、少司缘和不知火舞三人全部震飞！完美的开团！一诺的输出环境瞬间创造，疯狂倾泻火力！', date: '2024-09-20', match: 'AG超玩会 vs WB', score: '3:1' },
+      { id: 15, player: '小胖', hero: '大司命', role: '打野', team: '狼队', scene: '节奏之王掌控全局', avatar: '胖', color: '#8060ff', year: '2024', commentary: '这就是巅峰对决的节奏之王——小胖的大司命！从开局的反野到中期的每波团战，他的身影无处不在。看这波，他一人顶在队伍最前端，矢志不退开启，巨大的神巫身躯吸收了成吨的伤害，为队友创造了完美的输出环境。惩击稳控远古生物，大招百解祭阵的斩杀与回血每每在关键时刻逆转战局！', date: '2024-08-25', match: '狼队 vs Hero', score: '3:0' }
+    ];
+
+    var currentData = null;
+    var currentPlayerGroup = null;
+    var currentSceneIndex = 0;
+    var typingTimer = null;
+    var isAudioPlaying = false;
+    var favorites = JSON.parse(localStorage.getItem('kpl_favorites') || '[]');
+
+    function getPlayerGroupedData() {
+      var groups = {};
+      KPL_DATA.forEach(function(item) {
+        if (!groups[item.player]) {
+          groups[item.player] = { player: item.player, team: item.team, avatar: item.avatar, color: item.color, role: item.role, heroes: [], scenes: [] };
+        }
+        if (groups[item.player].heroes.indexOf(item.hero) === -1) {
+          groups[item.player].heroes.push(item.hero);
+        }
+        groups[item.player].scenes.push(item);
+      });
+      return Object.values(groups);
+    }
+
+    function initStarfield() {
+      var canvas = document.getElementById('starfield');
+      var ctx = canvas.getContext('2d');
+      var stars = [];
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      function createStars() {
+        stars = [];
+        for (var i = 0; i < 120; i++) {
+          stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 1.5 + 0.2, alpha: Math.random(), speed: Math.random() * 0.003 + 0.001 });
+        }
+      }
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        stars.forEach(function(s) {
+          s.alpha += s.speed;
+          if (s.alpha > 1) { s.alpha = 0; s.x = Math.random() * canvas.width; s.y = Math.random() * canvas.height; }
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(180,220,255,' + (s.alpha * 0.7) + ')';
+          ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      }
+      resize();
+      createStars();
+      draw();
+      window.addEventListener('resize', function() { resize(); createStars(); });
+    }
+
+    function updateStats() {
+      var players = new Set(KPL_DATA.map(function(p) { return p.player; })).size;
+      var heroes = new Set(KPL_DATA.map(function(p) { return p.hero; })).size;
+      var teams = new Set(KPL_DATA.map(function(p) { return p.team; })).size;
+      document.getElementById('stat-players').textContent = players;
+      document.getElementById('stat-commentaries').textContent = KPL_DATA.length;
+      document.getElementById('stat-heroes').textContent = heroes;
+      document.getElementById('stat-teams').textContent = teams;
+      document.getElementById('stat-favorites').textContent = favorites.length;
+      document.getElementById('stat-events').textContent = KPL_DATA.length;
+    }
+
+    function renderCards() {
+      var grid = document.getElementById('playerGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      
+      var groups = getPlayerGroupedData();
+      var q = document.getElementById('searchInput').value.toLowerCase();
+      var filteredGroups = groups.filter(function(g) {
+        return !q || g.player.indexOf(q) !== -1 || g.heroes.some(function(h) { return h.indexOf(q) !== -1; }) || g.role.indexOf(q) !== -1 || g.scenes.some(function(s) { return s.scene.indexOf(q) !== -1; });
+      });
+      
+      document.getElementById('playerCount').textContent = filteredGroups.length + ' 位选手';
+      
+      filteredGroups.forEach(function(g) {
+        var isActive = currentPlayerGroup && currentPlayerGroup.player === g.player;
+        var div = document.createElement('div');
+        div.className = 'player-card' + (isActive ? ' active' : '');
+        
+        var scenesHtml = g.scenes.map(function(s, idx) {
+          var isSceneActive = currentData && currentData.id === s.id;
+          return '<div class="scene-item' + (isSceneActive ? ' active' : '') + '" onclick="event.stopPropagation(); showCommentary(' + s.id + ')">' + s.scene + '<span class="scene-hero">' + s.hero + '</span></div>';
+        }).join('');
+        
+        div.innerHTML = '<div class="card-header"><div class="card-avatar" style="background:linear-gradient(135deg,' + g.color + '88,' + g.color + '44)">' + g.avatar + '</div><div class="card-info"><div class="card-player">' + g.player + ' <span class="expand-icon">▶</span></div><div class="card-team">' + g.team + '</div></div></div><div class="card-hero-list">' + g.heroes.map(function(h) { return '<span class="card-hero-tag">⚔️ ' + h + '</span>'; }).join('') + '</div><div class="card-footer"><div class="card-stats"><span class="card-stat-item">🎯 <span class="num">' + g.scenes.length + '</span> 名场面</span><span class="card-stat-item">⚔️ ' + g.role + '</span></div></div><div class="scene-list"><div class="scene-list-inner">' + scenesHtml + '</div></div>';
+        
+        div.onclick = function() {
+          if (currentPlayerGroup && currentPlayerGroup.player === g.player) {
+            currentPlayerGroup = null;
+            renderCards();
+          } else {
+            currentPlayerGroup = g;
+            currentSceneIndex = 0;
+            showCommentary(g.scenes[0].id);
+          }
+        };
+        grid.appendChild(div);
+      });
+    }
+
+    function typeText(text, element) {
+      if (typingTimer) clearInterval(typingTimer);
+      element.innerHTML = '';
+      var index = 0;
+      var htmlBuffer = '';
+      var inTag = false;
+      
+      typingTimer = setInterval(function() {
+        if (index < text.length) {
+          var char = text[index];
+          
+          if (char === '<') {
+            inTag = true;
+            var endTag = text.indexOf('>', index);
+            if (endTag !== -1) {
+              htmlBuffer += text.substring(index, endTag + 1);
+              index = endTag + 1;
+              inTag = false;
+              element.innerHTML = htmlBuffer;
+            } else {
+              htmlBuffer += char;
+              index++;
+            }
+          } else {
+            htmlBuffer += char;
+            index++;
+            element.innerHTML = htmlBuffer;
+          }
+        } else {
+          clearInterval(typingTimer);
+        }
+      }, 20);
+    }
+
+    function showCommentary(id) {
+      var data = KPL_DATA.find(function(p) { return p.id === id; });
+      if (!data) return;
+      currentData = data;
+      
+      var groups = getPlayerGroupedData();
+      currentPlayerGroup = groups.find(function(g) { return g.player === data.player; });
+      if (currentPlayerGroup) {
+        currentSceneIndex = currentPlayerGroup.scenes.findIndex(function(s) { return s.id === id; });
+        if (currentSceneIndex === -1) currentSceneIndex = 0;
+      }
+      
+      renderCards();
+      scrollToActiveCard();
+      updateHeroAnalysis(data.hero);
+      updateFavoriteBtn();
+      updateSceneNav();
+      
+      if (isAudioPlaying) {
+        speechSynthesis.cancel();
+        isAudioPlaying = false;
+        document.getElementById('playBtn').textContent = '🔊 播放';
+      }
+      
+      var body = document.getElementById('commentaryBody');
+      
+      body.innerHTML = '<div class="commentary-meta"><span class="meta-tag meta-player">👤 ' + data.player + '</span><span class="meta-tag meta-hero">⚔️ ' + data.hero + '</span><span class="meta-tag meta-scene">🎯 ' + data.scene + '</span><span class="meta-tag meta-team">🏟️ ' + data.team + '</span><span class="meta-tag meta-year">📅 ' + data.year + '</span></div><div class="commentary-text" id="typeTarget"></div><div class="commentary-info"><span>📅 ' + data.date + '</span><span>⚔️ ' + data.match + '</span><span>🏆 ' + data.score + '</span></div>';
+      
+      document.getElementById('sceneNav').style.display = 'flex';
+      
+      typeText(data.commentary, document.getElementById('typeTarget'));
+      
+      updateExtraContent(data);
+      
+      switchRightTab('commentary');
+    }
+
+    var PLAYER_ACHIEVEMENTS = {
+      '一诺': ['KPL总冠军', '年度最佳选手', 'MVP次数最多', '五杀成就'],
+      '钟意': ['KPL总冠军', 'FMVP', '年度最佳打野'],
+      'Fly': ['六冠王', '七次FMVP', 'KPL传奇选手', '五杀成就', '守家名场面'],
+      '花海': ['四冠王', 'FMVP', '五杀成就', '年度最佳打野'],
+      '清融': ['三冠王', 'FMVP', '年度最佳中路'],
+      '暖阳': ['KPL总冠军', 'FMVP', '飞雷神五杀', '年度最佳打野'],
+      '久诚': ['三冠王', 'FMVP', '干将绝活哥', '四剑秒双C'],
+      '钎城': ['KPL亚军', '年度最佳射手', '伽罗守家'],
+      '无畏': ['KPL总冠军', 'FMVP', '马超绝活哥'],
+      '长生': ['年度最佳中路', '新人王'],
+      '渲染': ['五杀成就', '马超绝活哥'],
+      '大帅': ['KPL总冠军', '最佳辅助'],
+      '小胖': ['KPL总冠军', 'FMVP', '节奏大师']
+    };
+
+    var HERO_BUILDS = {
+      '不知火舞': [
+        { icon: '🔮', name: '回响之杖' },
+        { icon: '👢', name: '秘法之靴' },
+        { icon: '💎', name: '博学者之怒' },
+        { icon: '🌙', name: '虚无法杖' },
+        { icon: '📖', name: '贤者之书' },
+        { icon: '🔷', name: '辉月' }
+      ],
+      '澜': [
+        { icon: '🗡️', name: '贪婪之噬' },
+        { icon: '👢', name: '急速战靴' },
+        { icon: '⚔️', name: '暗影战斧' },
+        { icon: '🛡️', name: '冰痕之握' },
+        { icon: '💀', name: '破军' },
+        { icon: '🔷', name: '名刀·司命' }
+      ],
+      '镜': [
+        { icon: '🗡️', name: '贪婪之噬' },
+        { icon: '👢', name: '抵抗之靴' },
+        { icon: '⚔️', name: '暗影战斧' },
+        { icon: '💀', name: '破军' },
+        { icon: '🛡️', name: '宗师之力' },
+        { icon: '🔷', name: '名刀·司命' }
+      ],
+      '花木兰': [
+        { icon: '💎', name: '巡守利斧' },
+        { icon: '👢', name: '抵抗之靴' },
+        { icon: '⚔️', name: '暗影战斧' },
+        { icon: '🛡️', name: '不祥征兆' },
+        { icon: '🏰', name: '魔女斗篷' },
+        { icon: '💀', name: '破军' }
+      ],
+      '干将莫邪': [
+        { icon: '🔮', name: '回响之杖' },
+        { icon: '👢', name: '秘法之靴' },
+        { icon: '💎', name: '博学者之怒' },
+        { icon: '🌙', name: '虚无法杖' },
+        { icon: '📖', name: '贤者之书' },
+        { icon: '🔷', name: '辉月' }
+      ],
+      '伽罗': [
+        { icon: '💎', name: '急速战靴' },
+        { icon: '🔫', name: '闪电匕首' },
+        { icon: '💀', name: '无尽战刃' },
+        { icon: '🔮', name: '影刃' },
+        { icon: '🛡️', name: '破晓' },
+        { icon: '💚', name: '逐日之弓' }
+      ],
+      '马可波罗': [
+        { icon: '💎', name: '急速战靴' },
+        { icon: '🔫', name: '闪电匕首' },
+        { icon: '💀', name: '末世' },
+        { icon: '⚔️', name: '纯净苍穹' },
+        { icon: '🔮', name: '破晓' },
+        { icon: '🔷', name: '名刀·司命' }
+      ],
+      '马超': [
+        { icon: '🗡️', name: '追击刀锋' },
+        { icon: '👢', name: '抵抗之靴' },
+        { icon: '⚔️', name: '暗影战斧' },
+        { icon: '💀', name: '破军' },
+        { icon: '🛡️', name: '冰痕之握' },
+        { icon: '🔷', name: '名刀·司命' }
+      ],
+      '公孙离': [
+        { icon: '💎', name: '急速战靴' },
+        { icon: '🔫', name: '闪电匕首' },
+        { icon: '💀', name: '末世' },
+        { icon: '🔮', name: '影刃' },
+        { icon: '🛡️', name: '破晓' },
+        { icon: '🔷', name: '逐日之弓' }
+      ],
+      '裴擒虎': [
+        { icon: '🗡️', name: '贪婪之噬' },
+        { icon: '👢', name: '急速战靴' },
+        { icon: '⚔️', name: '暗影战斧' },
+        { icon: '🛡️', name: '宗师之力' },
+        { icon: '💀', name: '破军' },
+        { icon: '🔷', name: '名刀·司命' }
+      ],
+      '王昭君': [
+        { icon: '🔮', name: '回响之杖' },
+        { icon: '👢', name: '秘法之靴' },
+        { icon: '💎', name: '博学者之怒' },
+        { icon: '🌙', name: '虚无法杖' },
+        { icon: '📖', name: '贤者之书' },
+        { icon: '🔷', name: '辉月' }
+      ],
+      '大司命': [
+        { icon: '🗡️', name: '贪婪之噬' },
+        { icon: '👢', name: '抵抗之靴' },
+        { icon: '⚔️', name: '暗影战斧' },
+        { icon: '🛡️', name: '冰痕之握' },
+        { icon: '💀', name: '破军' },
+        { icon: '🔷', name: '名刀·司命' }
+      ],
+      '苏烈': [
+        { icon: '🛡️', name: '红莲斗篷' },
+        { icon: '👢', name: '抵抗之靴' },
+        { icon: '🏰', name: '不祥征兆' },
+        { icon: '💎', name: '魔女斗篷' },
+        { icon: '🔮', name: '霸者重装' },
+        { icon: '🗡️', name: '反伤刺甲' }
+      ]
+    };
+
+    function updateExtraContent(data) {
+      var kills = Math.floor(Math.random() * 8) + 4;
+      var deaths = Math.floor(Math.random() * 3) + 1;
+      var assists = Math.floor(Math.random() * 10) + 5;
+      var kda = ((kills + assists) / (deaths || 1)).toFixed(1);
+      var damage = Math.floor(Math.random() * 15) + 25;
+      var participation = Math.floor(Math.random() * 20) + 65;
+      
+      document.getElementById('stat-kills').textContent = kills;
+      document.getElementById('stat-deaths').textContent = deaths;
+      document.getElementById('stat-assists').textContent = assists;
+      document.getElementById('stat-kda').textContent = kda;
+      document.getElementById('stat-damage').textContent = damage + '%';
+      document.getElementById('stat-participation').textContent = participation + '%';
+      
+      var achievements = PLAYER_ACHIEVEMENTS[data.player] || ['KPL职业选手'];
+      document.getElementById('achievementList').innerHTML = achievements.map(function(a) {
+        return '<div class="achievement-item">🏅 ' + a + '</div>';
+      }).join('');
+      
+      var build = HERO_BUILDS[data.hero] || HERO_BUILDS['不知火舞'];
+      document.getElementById('buildGrid').innerHTML = build.map(function(item) {
+        return '<div class="build-item"><div class="build-icon">' + item.icon + '</div><div class="build-name">' + item.name + '</div></div>';
+      }).join('');
+      
+      var seasonMap = {
+        '2017': 'KPL秋季赛',
+        '2018': 'KPL秋季赛',
+        '2020': 'KPL春季赛',
+        '2022': 'KPL春季赛',
+        '2023': 'KPL夏季赛',
+        '2024': 'KPL春季赛'
+      };
+      document.getElementById('info-match').textContent = seasonMap[data.year] || 'KPL职业联赛';
+      document.getElementById('info-season').textContent = data.year + '年';
+      document.getElementById('info-teams').textContent = data.match;
+      
+      document.getElementById('contentExtra').style.display = 'block';
+    }
+
+    function scrollToActiveCard() {
+      setTimeout(function() {
+        var activeCard = document.querySelector('.player-card.active');
+        var playerList = document.getElementById('playerGrid');
+        if (activeCard && playerList) {
+          var listRect = playerList.getBoundingClientRect();
+          var cardRect = activeCard.getBoundingClientRect();
+          var scrollTop = playerList.scrollTop;
+          var cardTop = cardRect.top - listRect.top + scrollTop;
+          var cardBottom = cardTop + cardRect.height;
+          
+          if (cardTop < scrollTop) {
+            playerList.scrollTo({ top: cardTop - 20, behavior: 'smooth' });
+          } else if (cardBottom > scrollTop + listRect.height) {
+            playerList.scrollTo({ top: cardBottom - listRect.height + 20, behavior: 'smooth' });
+          }
+        }
+      }, 100);
+    }
+
+    function updateSceneNav() {
+      if (!currentPlayerGroup) return;
+      var total = currentPlayerGroup.scenes.length;
+      document.getElementById('currentSceneNum').textContent = currentSceneIndex + 1;
+      document.getElementById('totalSceneNum').textContent = total;
+      document.getElementById('prevSceneBtn').disabled = currentSceneIndex === 0;
+      document.getElementById('nextSceneBtn').disabled = currentSceneIndex === total - 1;
+      document.getElementById('prevBtn').disabled = currentSceneIndex === 0;
+      document.getElementById('nextBtn').disabled = currentSceneIndex === total - 1;
+    }
+
+    function prevScene() {
+      if (!currentPlayerGroup || currentSceneIndex === 0) return;
+      currentSceneIndex--;
+      showCommentary(currentPlayerGroup.scenes[currentSceneIndex].id);
+    }
+
+    function nextScene() {
+      if (!currentPlayerGroup || currentSceneIndex === currentPlayerGroup.scenes.length - 1) return;
+      currentSceneIndex++;
+      showCommentary(currentPlayerGroup.scenes[currentSceneIndex].id);
+    }
+
+    function switchRightTab(tab) {
+      document.querySelectorAll('.right-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.right-tab-content').forEach(function(c) { c.classList.remove('active'); });
+      var tabs = document.querySelectorAll('.right-tab');
+      if (tab === 'commentary') { tabs[0].classList.add('active'); document.getElementById('tab-commentary').classList.add('active'); }
+      else if (tab === 'analysis') { tabs[1].classList.add('active'); document.getElementById('tab-analysis').classList.add('active'); }
+      else if (tab === 'timeline') { tabs[2].classList.add('active'); document.getElementById('tab-timeline').classList.add('active'); }
+    }
+
+    function updateHeroAnalysis(heroName) {
+      var hero = HERO_DATA[heroName] || HERO_DATA['不知火舞'];
+      
+      document.getElementById('analysisHeroName').textContent = hero.title || heroName;
+      document.querySelector('.hero-position').textContent = hero.position || '战士';
+      document.querySelector('.hero-difficulty').textContent = '难度：' + (hero.difficulty || '困难');
+      
+      document.getElementById('skillGrid').innerHTML = hero.skills.map(function(s) {
+        return '<div class="skill-card"><div class="skill-type">' + s.type + '</div><div class="skill-name">' + s.name + '</div><div class="skill-desc">' + s.desc + '</div></div>';
+      }).join('');
+      
+      document.getElementById('runeGrid').innerHTML = hero.runes.map(function(r) {
+        return '<div class="rune-card"><div class="rune-icon">' + r.icon + '</div><div class="rune-name">' + r.name + '</div><div class="rune-desc">' + r.desc + '</div></div>';
+      }).join('');
+      
+      document.getElementById('comboList').innerHTML = hero.combos.map(function(c) {
+        return '<div class="combo-card"><div class="combo-name">' + c.name + '</div><div class="combo-seq">' + c.seq + '</div><div class="combo-desc">' + c.desc + '</div></div>';
+      }).join('');
+      
+      document.getElementById('counterList').innerHTML = '<div class="counter-section"><div class="counter-section-title good">✅ 优势英雄</div><div class="counter-items">' + hero.counters.good.map(function(h) {
+        return '<div class="counter-item good"><div>' + h.name + '</div><div class="reason">' + h.reason + '</div></div>';
+      }).join('') + '</div></div><div class="counter-section"><div class="counter-section-title bad">❌ 劣势英雄</div><div class="counter-items">' + hero.counters.bad.map(function(h) {
+        return '<div class="counter-item"><div>' + h.name + '</div><div class="reason">' + h.reason + '</div></div>';
+      }).join('') + '</div></div>';
+      
+      document.getElementById('partnerList').innerHTML = hero.partners.map(function(p) {
+        return '<div class="partner-card"><div class="partner-icon">🤝</div><div class="partner-name">' + p + '</div></div>';
+      }).join('');
+      
+      document.getElementById('tipsList').innerHTML = hero.tips.map(function(t, i) {
+        return '<div class="tip-item"><div class="tip-icon">💡</div><div class="tip-text">' + t + '</div></div>';
+      }).join('');
+      
+      var statLabels = [
+        { key: 'attack', label: '攻击' },
+        { key: 'defense', label: '防御' },
+        { key: 'magic', label: '法术' },
+        { key: 'difficulty', label: '难度' },
+        { key: 'mobility', label: '机动性' },
+        { key: 'control', label: '控制' }
+      ];
+      document.getElementById('heroStats').innerHTML = statLabels.map(function(s) {
+        var val = hero.stats[s.key] || 0;
+        return '<div class="hero-stat-item"><div class="stat-bar-wrap"><div class="stat-bar"><div class="stat-bar-fill" style="width:' + val + '%"></div></div></div><div class="hero-stat-row"><span class="hero-stat-label">' + s.label + '</span><span class="hero-stat-value">' + val + '</span></div></div>';
+      }).join('');
+    }
+
+    
+
+    function renderEventTimeline() {
+      var list = document.getElementById('eventList');
+      if (!list) return;
+      var sortedData = [...KPL_DATA].sort(function(a, b) { return parseInt(b.year) - parseInt(a.year); });
+      list.innerHTML = sortedData.map(function(item) {
+        return '<div class="event-item" onclick="showCommentary(' + item.id + ')"><div class="event-year">' + item.year + '</div><div class="event-title">' + item.player + ' · ' + item.hero + ' · ' + item.scene + '</div><div class="event-desc">' + item.match + ' | ' + item.score + '</div></div>';
+      }).join('');
+    }
+
+    function updateFavoriteBtn() {
+      var btn = document.getElementById('favoriteBtn');
+      if (!currentData) { btn.classList.remove('active'); btn.textContent = '❤️ 收藏'; return; }
+      var isFav = favorites.some(function(f) { return f.id === currentData.id; });
+      btn.classList.toggle('active', isFav);
+      btn.textContent = isFav ? '❤️ 已收藏' : '❤️ 收藏';
+    }
+
+    function saveFavorites() {
+      localStorage.setItem('kpl_favorites', JSON.stringify(favorites));
+    }
+
+    function toggleFavorite() {
+      if (!currentData) return;
+      var index = favorites.findIndex(function(f) { return f.id === currentData.id; });
+      if (index > -1) { favorites.splice(index, 1); showToast('已取消收藏', 'error'); }
+      else { favorites.push({ id: currentData.id, player: currentData.player, hero: currentData.hero, scene: currentData.scene, avatar: currentData.avatar, color: currentData.color }); showToast('已添加到收藏'); }
+      saveFavorites();
+      updateFavoriteBtn();
+      updateStats();
+    }
+
+    function showFavorites() {
+      var modal = document.getElementById('favoriteModal');
+      var list = document.getElementById('favoriteList');
+      if (favorites.length === 0) {
+        list.innerHTML = '<div class="favorite-empty"><div class="icon">💔</div><p>暂无收藏的名场面</p><p class="hint">点击解说面板中的❤️收藏按钮添加</p></div>';
+      } else {
+        list.innerHTML = '<div class="favorite-grid">' + favorites.map(function(f) {
+          return '<div class="favorite-card" onclick="closeModal(\'favoriteModal\');showCommentary(' + f.id + ')"><div class="favorite-avatar" style="background:linear-gradient(135deg,' + f.color + '88,' + f.color + '44)">' + f.avatar + '</div><div class="favorite-info"><div class="favorite-player">' + f.player + '</div><div class="favorite-scene">⚔️ ' + f.hero + ' · ' + f.scene + '</div></div><button class="favorite-remove" onclick="event.stopPropagation();removeFavorite(' + f.id + ')">移除</button></div>';
+        }).join('') + '</div>';
+      }
+      modal.classList.add('show');
+    }
+
+    function removeFavorite(id) {
+      var index = favorites.findIndex(function(f) { return f.id === id; });
+      if (index > -1) { favorites.splice(index, 1); saveFavorites(); showToast('已移除收藏', 'error'); showFavorites(); updateStats(); updateFavoriteBtn(); }
+    }
+
+    function shareCommentary() {
+      if (!currentData) return;
+      var text = '【KPL高光解说】选手：' + currentData.player + ' | 英雄：' + currentData.hero + ' | 名场面：' + currentData.scene + '\n\n' + currentData.commentary.replace(/<[^>]*>/g, '');
+      if (navigator.share) navigator.share({ title: 'KPL高光解说', text: text });
+      else navigator.clipboard.writeText(text).then(function() { showToast('解说词已复制，可手动分享'); });
+    }
+
+    function copyCommentary() {
+      if (!currentData) return;
+      navigator.clipboard.writeText('【KPL高光解说】选手：' + currentData.player + ' | 英雄：' + currentData.hero + ' | 名场面：' + currentData.scene + '\n\n' + currentData.commentary.replace(/<[^>]*>/g, '')).then(function() {
+        var btn = document.getElementById('copyBtn');
+        btn.classList.add('copied');
+        btn.textContent = '✅ 已复制';
+        setTimeout(function() { btn.classList.remove('copied'); btn.textContent = '📋 复制'; }, 2000);
+      });
+    }
+
+    function toggleAudio() {
+      var btn = document.getElementById('playBtn');
+      if (isAudioPlaying) {
+        speechSynthesis.cancel();
+        isAudioPlaying = false;
+        btn.textContent = '🔊 播放';
+      } else {
+        isAudioPlaying = true;
+        btn.textContent = '⏹ 停止';
+        playCommentaryAudio();
+      }
+    }
+
+    function playCommentaryAudio() {
+      if (!currentData) return;
+      var utterance = new SpeechSynthesisUtterance(currentData.commentary.replace(/<[^>]*>/g, ''));
+      utterance.lang = 'zh-CN';
+      utterance.rate = 1;
+      utterance.onend = function() { isAudioPlaying = false; document.getElementById('playBtn').textContent = '🔊 播放'; };
+      speechSynthesis.speak(utterance);
+    }
+
+    function handleSearch() { renderCards(); }
+    function handleRandom() {
+      var q = document.getElementById('searchInput').value.toLowerCase();
+      var pool = KPL_DATA.filter(function(p) {
+        return !q || p.player.indexOf(q) !== -1 || p.hero.indexOf(q) !== -1 || p.role.indexOf(q) !== -1 || p.scene.indexOf(q) !== -1;
+      });
+      if (pool.length === 0) pool = KPL_DATA;
+      showCommentary(pool[Math.floor(Math.random() * pool.length)].id);
+    }
+    function handleShowAll() { document.getElementById('searchInput').value = ''; renderCards(); }
+
+    function showToast(message, type) {
+      type = type || 'success';
+      var toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast show' + (type === 'error' ? ' error' : '');
+      setTimeout(function() { toast.classList.remove('show'); }, 2000);
+    }
+
+    function showAbout() { document.getElementById('aboutModal').classList.add('show'); }
+    function closeModal(modalId) { document.getElementById(modalId).classList.remove('show'); }
+
+    document.getElementById('aboutModal').addEventListener('click', function(e) { if (e.target === document.getElementById('aboutModal')) closeModal('aboutModal'); });
+    document.getElementById('favoriteModal').addEventListener('click', function(e) { if (e.target === document.getElementById('favoriteModal')) closeModal('favoriteModal'); });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.key === 'ArrowLeft') prevScene();
+      if (e.key === 'ArrowRight') nextScene();
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+      initStarfield();
+      updateStats();
+      renderCards();
+      renderEventTimeline();
+      updateHeroAnalysis('不知火舞');
+      
+      if (KPL_DATA.length > 0) {
+        setTimeout(function() {
+          showCommentary(KPL_DATA[0].id);
+        }, 500);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>测试页面</title>
+</head>
+<body>
+  <h1>KPL测试</h1>
+  <p>选手数: <span id="p">0</span></p>
+  <p>解说数: <span id="c">0</span></p>
+  <p>英雄数: <span id="h">0</span></p>
+  <p>战队数: <span id="t">0</span></p>
+  
+  <script>
+    console.log('脚本开始执行');
+    
+    var KPL_DATA = [
+      { id: 1, player: '一诺', hero: '公孙离', team: 'AG超玩会' },
+      { id: 2, player: 'Fly', hero: '花木兰', team: '狼队' },
+      { id: 3, player: '花海', hero: '澜', team: 'eStar' },
+      { id: 4, player: '清融', hero: '不知火舞', team: 'eStar' },
+      { id: 5, player: '暖阳', hero: '镜', team: 'TS' },
+      { id: 6, player: '久诚', hero: '干将莫邪', team: 'Hero' },
+      { id: 7, player: '钎城', hero: '伽罗', team: 'TTG' },
+      { id: 8, player: '无畏', hero: '马超', team: 'AG超玩会' },
+      { id: 9, player: '钟意', hero: '裴擒虎', team: 'AG超玩会' },
+      { id: 10, player: '长生', hero: '王昭君', team: 'AG超玩会' },
+      { id: 11, player: '渲染', hero: '马超', team: 'AG超玩会' },
+      { id: 12, player: '大帅', hero: '苏烈', team: 'AG超玩会' },
+      { id: 13, player: '小胖', hero: '大司命', team: '狼队' },
+      { id: 14, player: 'Fly', hero: '花木兰', team: '狼队' },
+      { id: 15, player: '花海', hero: '马可波罗', team: 'eStar' }
+    ];
+    
+    console.log('数据加载完成，长度:', KPL_DATA.length);
+    
+    var players = new Set(KPL_DATA.map(function(p) { return p.player; })).size;
+    var heroes = new Set(KPL_DATA.map(function(p) { return p.hero; })).size;
+    var teams = new Set(KPL_DATA.map(function(p) { return p.team; })).size;
+    
+    console.log('计算结果:', players, KPL_DATA.length, heroes, teams);
+    
+    document.getElementById('p').textContent = players;
+    document.getElementById('c').textContent = KPL_DATA.length;
+    document.getElementById('h').textContent = heroes;
+    document.getElementById('t').textContent = teams;
+    
+    console.log('DOM更新完成');
+  </script>
+</body>
+</html>

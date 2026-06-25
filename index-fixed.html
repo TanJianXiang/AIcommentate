@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KPL赛事高光解说助手 · 腾讯开悟 2.0 PRO</title>
+  <style>
+    :root {
+      --gold: #f0c040;
+      --blue-deep: #060d1f;
+      --blue-card: #0d2040;
+      --blue-border: #1a3a6e;
+      --cyan: #00d4ff;
+      --text-main: #e8edf8;
+      --text-sub: #7a9abf;
+      --red-kpl: #e03040;
+      --green: #00c864;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--blue-deep); color: var(--text-main); font-family: 'Microsoft YaHei', sans-serif; min-height: 100vh; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 14px 40px; background: rgba(6,13,31,0.98); border-bottom: 1px solid var(--blue-border); }
+    .logo-area { display: flex; align-items: center; gap: 12px; }
+    .logo-icon { width: 38px; height: 38px; background: linear-gradient(135deg, #1e5fcf, var(--cyan)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .logo-text { font-size: 18px; font-weight: 700; background: linear-gradient(90deg, var(--cyan), var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero-banner { text-align: center; padding: 60px 20px 40px; background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(30,95,207,0.22) 0%, transparent 70%); }
+    .hero-tag { display: inline-block; font-size: 11px; letter-spacing: 3px; color: var(--cyan); background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3); padding: 4px 16px; border-radius: 20px; margin-bottom: 18px; }
+    .hero-title { font-size: clamp(28px, 5vw, 52px); font-weight: 900; line-height: 1.15; margin-bottom: 12px; }
+    .hero-title .line2 { display: block; background: linear-gradient(90deg, var(--gold), var(--cyan), var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero-desc { color: var(--text-sub); font-size: 15px; margin-bottom: 10px; }
+    .main-container { max-width: 1400px; margin: 0 auto; padding: 0 24px 60px; }
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 40px; }
+    .stat-card { background: var(--blue-card); border: 1px solid var(--blue-border); border-radius: 10px; padding: 18px 20px; text-align: center; }
+    .stat-num { font-size: 36px; font-weight: 900; color: var(--cyan); text-shadow: 0 0 15px rgba(0,212,255,0.4); margin-bottom: 6px; }
+    .stat-label { font-size: 13px; color: var(--text-sub); }
+    .filter-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 30px; }
+    .search-input { flex: 1; min-width: 200px; max-width: 400px; padding: 10px 16px; border: 1px solid var(--blue-border); border-radius: 8px; background: #0a1830; color: var(--text-main); font-size: 14px; outline: none; }
+    .btn { padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+    .btn-primary { background: linear-gradient(135deg, #1e5fcf, var(--cyan)); color: #fff; }
+    .btn-gold { background: rgba(240,192,64,0.15); border: 1px solid var(--gold); color: var(--gold); }
+    .section-title { font-size: 16px; font-weight: 700; color: var(--gold); margin-bottom: 20px; padding-left: 10px; border-left: 3px solid var(--cyan); }
+    .player-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 40px; }
+    .player-card { background: var(--blue-card); border: 1px solid var(--blue-border); border-radius: 12px; padding: 20px; cursor: pointer; transition: all 0.2s; }
+    .player-card:hover { border-color: var(--cyan); transform: translateY(-4px); }
+    .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .card-avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #fff; }
+    .card-info { flex: 1; }
+    .card-player { font-size: 16px; font-weight: 700; color: var(--text-main); margin-bottom: 2px; }
+    .card-team { font-size: 11px; color: var(--gold); background: rgba(240,192,64,0.1); padding: 2px 6px; border-radius: 4px; display: inline-block; }
+    .card-hero-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .card-hero-tag { font-size: 11px; padding: 2px 8px; background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3); border-radius: 4px; color: var(--cyan); }
+    .card-scene { font-size: 13px; color: var(--text-main); font-weight: 600; margin-bottom: 8px; }
+    .card-stats { display: flex; gap: 12px; }
+    .card-stat-item { font-size: 11px; color: var(--text-sub); }
+    .card-stat-item .num { color: var(--gold); font-weight: 700; }
+    .commentary-panel { background: var(--blue-card); border: 1px solid var(--blue-border); border-radius: 14px; overflow: hidden; margin-bottom: 40px; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid var(--blue-border); background: rgba(0,0,0,0.2); }
+    .panel-title { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; color: var(--text-main); }
+    .panel-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+    .live-tag { font-size: 11px; padding: 2px 10px; background: var(--red-kpl); color: #fff; border-radius: 4px; font-weight: 700; }
+    .panel-body { padding: 28px 24px; min-height: 260px; }
+    .placeholder-text { text-align: center; padding-top: 40px; }
+    .placeholder-text .icon { font-size: 48px; margin-bottom: 14px; opacity: 0.4; }
+    .commentary-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .meta-tag { font-size: 12px; padding: 4px 10px; border-radius: 6px; }
+    .meta-player { background: rgba(30,143,255,0.15); border: 1px solid rgba(30,143,255,0.3); color: #60b8ff; }
+    .meta-hero { background: rgba(0,200,100,0.15); border: 1px solid rgba(0,200,100,0.3); color: #00c864; }
+    .meta-scene { background: rgba(240,192,64,0.15); border: 1px solid rgba(240,192,64,0.3); color: var(--gold); }
+    .commentary-text { font-size: 15px; line-height: 1.8; color: var(--text-main); }
+    .commentary-text .kill { color: var(--red-kpl); font-weight: 900; font-size: 18px; }
+    .event-timeline { background: var(--blue-card); border: 1px solid var(--blue-border); border-radius: 14px; padding: 28px; margin-bottom: 40px; }
+    .event-list { position: relative; padding-left: 30px; }
+    .event-list::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, #1e5fcf, var(--cyan), var(--gold)); }
+    .event-item { position: relative; padding: 14px 16px; background: rgba(0,0,0,0.2); border-radius: 10px; margin-bottom: 12px; cursor: pointer; }
+    .event-item:hover { background: rgba(0,100,180,0.3); }
+    .event-year { font-size: 14px; font-weight: 700; color: var(--gold); margin-bottom: 4px; }
+    .event-title { font-size: 13px; color: var(--text-main); margin-bottom: 4px; }
+    .event-desc { font-size: 12px; color: var(--text-sub); }
+    footer { text-align: center; padding: 30px; color: var(--text-sub); font-size: 12px; border-top: 1px solid var(--blue-border); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo-area">
+      <div class="logo-icon">⚔️</div>
+      <span class="logo-text">KPL 高光解说助手</span>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <span style="font-size:12px;padding:3px 10px;border:1px solid #1e5fcf;border-radius:20px;color:var(--cyan);">AI POWERED</span>
+      <span style="font-size:12px;padding:3px 10px;border:1px solid rgba(240,192,64,0.5);border-radius:20px;color:var(--gold);">v2.0 PRO</span>
+    </div>
+  </header>
+
+  <section class="hero-banner">
+    <div class="hero-tag">✦ KPL · ESPORTS · AI COMMENTARY ✦</div>
+    <h1 class="hero-title">
+      <span style="display:block;color:var(--text-main);">王者荣耀职业联赛</span>
+      <span class="line2">高光解说智能生成系统</span>
+    </h1>
+    <p class="hero-desc">精选 KPL 顶级赛事名场面 · 由 AI 生成热血解说词 · 致敬每一位职业选手</p>
+  </section>
+
+  <div class="main-container">
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="stat-players">0</div><div class="stat-label">KPL 顶级选手</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-commentaries">0</div><div class="stat-label">名场面解说</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-heroes">0</div><div class="stat-label">英雄登场</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-teams">0</div><div class="stat-label">参赛战队</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-favorites">0</div><div class="stat-label">收藏数量</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-events">0</div><div class="stat-label">历史名场面</div></div>
+    </div>
+
+    <div class="filter-bar">
+      <input class="search-input" id="searchInput" type="text" placeholder="🔍 搜索选手、英雄、位置、名场面..." oninput="handleSearch()">
+      <button class="btn btn-gold" onclick="handleRandom()">🎲 随机高光</button>
+      <button class="btn btn-primary" onclick="handleShowAll()">📋 全部选手</button>
+    </div>
+
+    <div class="section-title">选择选手 · 查看高光解说</div>
+    <div class="player-grid" id="playerGrid"></div>
+
+    <div class="commentary-panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="dot"></div>实时高光解说</div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <span class="live-tag">LIVE</span>
+          <button style="padding:6px 14px;border-radius:6px;font-size:12px;background:rgba(0,212,255,0.15);border:1px solid var(--cyan);color:var(--cyan);cursor:pointer;" onclick="copyCommentary()">📋 复制</button>
+          <button style="padding:6px 14px;border-radius:6px;font-size:12px;background:rgba(224,48,64,0.15);border:1px solid var(--red-kpl);color:var(--red-kpl);cursor:pointer;" onclick="toggleFavorite()">❤️ 收藏</button>
+        </div>
+      </div>
+      <div class="panel-body" id="commentaryBody">
+        <div class="placeholder-text">
+          <div class="icon">🎮</div>
+          <p>点击上方选手卡片，查看 KPL 高光名场面解说</p>
+          <p style="font-size:13px;color:var(--text-sub);margin-top:8px;">或点击「随机高光」按钮，随机播放精彩时刻</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">KPL 历史名场面时间线</div>
+    <div class="event-timeline">
+      <div class="event-list" id="eventList"></div>
+    </div>
+  </div>
+
+  <footer>
+    <p>© 2026 KPL 赛事高光解说助手 v2.0 PRO · 服务外包创新创意大赛 D04 赛道参赛作品</p>
+  </footer>
+
+  <script>
+    console.log('=== KPL 系统初始化开始 ===');
+    
+    var KPL_DATA = [
+      { id: 1, player: '一诺', hero: '公孙离', role: '射手', team: 'AG超玩会', scene: '射手肉身开团', avatar: '一', color: '#1e8fff', year: '2024', commentary: '中路兵线交汇，双方在互相试探！看一诺！他动了！二技能起手挡掉飞行物，秒接一技能上前——他不是在消耗，他是在开团！大招孤鹜断霞极限角度推出，将对方的公孙离和举盾的盾山，像保龄球一样双双撞向自家队友的枪口！', date: '2024-08-15', match: 'AG超玩会 vs 狼队', score: '3:2' },
+      { id: 2, player: '钟意', hero: '裴擒虎', role: '战士', team: 'AG超玩会', scene: '逆风四连超凡', avatar: '钟', color: '#e08020', year: '2024', commentary: '绝境了！AG正面濒临崩溃！但钟意的老虎还在侧面虎视眈眈！他切入了！虎形态扑向残血的孙尚香，秒切人形态强化普攻，收下！太乙真人开不出大招，被两爪带走！<span class="kill">Triple Kill</span>！', date: '2024-09-02', match: 'AG超玩会 vs eStar', score: '3:1' },
+      { id: 3, player: 'Fly', hero: '花木兰', role: '战士', team: '狼队', scene: '一打五绝境重生', avatar: 'F', color: '#20c060', year: '2024', commentary: 'Fly的花木兰被包围了！一打五！但他丝毫没有退意！重剑一技能秒拍，先收掉残血老夫子！切换轻剑，沉默杀贴脸诸葛亮，一套连招带走！<span class="kill">Triple Kill</span>！', date: '2024-08-20', match: '狼队 vs eStar', score: '3:2' },
+      { id: 4, player: 'Fly', hero: '花木兰', role: '战士', team: '狼队', scene: '天神下凡守家', avatar: 'F', color: '#20c060', year: '2017', commentary: '水晶仅剩丝血，AG五人抱团压到QG高地，兵线已经咬到水晶外壳！看Fly！他蹲在侧翼草丛没动！重剑的剑气直接把公孙离、后羿、东皇太一三个核心推到QG防御塔下！', date: '2017-12-23', match: 'QGhappy vs AG超玩会', score: '4:2' },
+      { id: 5, player: '花海', hero: '澜', role: '刺客', team: 'eStar', scene: '高地死亡之舞三杀', avatar: '海', color: '#00d4aa', year: '2024', commentary: '要一波了！花海的澜化身鲨鱼，直接冲上了敌方高地！二技能断空在兵线和英雄间飞速旋转，第一个目标是上官婉儿，大招直接推断！<span class="kill">Triple Kill</span>！', date: '2024-09-05', match: 'eStar vs WB', score: '3:1' },
+      { id: 6, player: '花海', hero: '马可波罗', role: '射手', team: 'eStar', scene: '真伤大招四杀', avatar: '海', color: '#00d4aa', year: '2023', commentary: '龙坑团战混战成一团！看花海的马可波罗！一技能华丽左轮扫满能量，直接大招狂热弹幕进场！真伤的子弹直接糊到虞姬、王昭君、张飞身上！<span class="kill">Quadra Kill</span>！', date: '2023-08-12', match: 'eStar vs 狼队', score: '4:2' },
+      { id: 7, player: '清融', hero: '不知火舞', role: '法师', team: 'eStar', scene: '闪现爆发收割四人', avatar: '清', color: '#ff6090', year: '2024', commentary: '清融的火舞，在侧面寻找机会！闪现接大招必杀忍蜂，目标直指后排的敖隐！一套爆发，敖隐瞬间融化！<span class="kill">Quadra Kill</span>！', date: '2024-09-08', match: 'eStar vs TTG', score: '3:0' },
+      { id: 8, player: '暖阳', hero: '镜', role: '刺客', team: 'TS', scene: '飞雷神五杀', avatar: '暖', color: '#ff8030', year: '2020', commentary: '局势已经崩到悬崖边！看暖阳的镜！大招见影直接开启！本体和镜像来回换位，二技能裂空刮到三人直接叠满印记！<span class="kill">Penta Kill</span>！五杀！', date: '2020-06-12', match: 'TS vs VG', score: '3:2' },
+      { id: 9, player: '久诚', hero: '干将莫邪', role: '法师', team: 'Hero', scene: '四剑瞬秒双C', avatar: '久', color: '#6040c0', year: '2018', commentary: '中路河道团一触即发！看久诚的干将莫邪！一技能护主邪冢推开突脸的刺客，秒接二三技能四剑齐发！全中了！四道剑气直接灌到马可波罗和武则天身上！', date: '2018-12-22', match: 'Hero久竞 vs EDG.M', score: '4:3' },
+      { id: 10, player: '钎城', hero: '伽罗', role: '射手', team: 'TTG', scene: '高地超远守家', avatar: '钎', color: '#40c080', year: '2022', commentary: '水晶只剩半血！看钎城！他没退！站在高地塔最内侧开一技能渡灵之箭，超远射程直接点到后排的虞姬！<span class="kill">Triple Kill</span>！', date: '2022-06-12', match: 'TTG vs 狼队', score: '4:3' },
+      { id: 11, player: '无畏', hero: '马超', role: '战士', team: 'AG超玩会', scene: '收枪穿梭四杀', avatar: '无', color: '#d04060', year: '2024', commentary: '风暴龙王团战胶着！看无畏！收枪接一技能突进，戳起射手直接秒掉！二技能插枪接大招万刃归鞘位移！<span class="kill">Quadra Kill</span>！', date: '2024-05-18', match: 'AG超玩会 vs 狼队', score: '3:1' },
+      { id: 12, player: '长生', hero: '王昭君', role: '法师', team: 'AG超玩会', scene: '精准冰冻双C', avatar: '长', color: '#00c8ff', year: '2024', commentary: '蓝BUFF争夺战！长生的王昭君，一个精妙的预判二技能禁锢寒霜！放在了鲁班七号闪现后的位置！中了！不仅冻住了鲁班，连带着旁边的大司命也一同化为冰雕！', date: '2024-09-10', match: 'AG超玩会 vs Hero', score: '3:0' },
+      { id: 13, player: '渲染', hero: '马超', role: '战士', team: 'AG超玩会', scene: '枪若游龙五杀', avatar: '渲', color: '#c040e0', year: '2024', commentary: '看渲染的马超进场了！开启疾跑和大招，他像一道银色的闪电在人群中穿梭！第一枪，带走残血杨戬！<span class="kill">Penta Kill</span>！五杀！', date: '2024-09-15', match: 'AG超玩会 vs TTG', score: '3:2' },
+      { id: 14, player: '大帅', hero: '苏烈', role: '坦克', team: 'AG超玩会', scene: '闪现大招完美开团', avatar: '帅', color: '#e03040', year: '2024', commentary: '二打四！AG只有大帅的苏烈和一诺在龙坑！闪现！大招豪烈万军毫不犹豫地砸下，将靠在一起的娜可露露、少司缘和不知火舞三人全部震飞！', date: '2024-09-20', match: 'AG超玩会 vs WB', score: '3:1' },
+      { id: 15, player: '小胖', hero: '大司命', role: '打野', team: '狼队', scene: '节奏之王掌控全局', avatar: '胖', color: '#8060ff', year: '2024', commentary: '这就是巅峰对决的节奏之王——小胖的大司命！从开局的反野到中期的每波团战，他的身影无处不在！大招百解祭阵的斩杀与回血每每在关键时刻逆转战局！', date: '2024-08-25', match: '狼队 vs Hero', score: '3:0' }
+    ];
+
+    console.log('数据加载完成，KPL_DATA长度:', KPL_DATA.length);
+
+    var currentPlayer = null;
+    var favorites = [];
+
+    function getPlayerGroupedData() {
+      var groups = {};
+      KPL_DATA.forEach(function(item) {
+        if (!groups[item.player]) {
+          groups[item.player] = { player: item.player, team: item.team, avatar: item.avatar, color: item.color, role: item.role, heroes: [], scenes: [] };
+        }
+        if (groups[item.player].heroes.indexOf(item.hero) === -1) {
+          groups[item.player].heroes.push(item.hero);
+        }
+        groups[item.player].scenes.push(item);
+      });
+      return Object.values(groups);
+    }
+
+    function updateStats() {
+      console.log('更新统计数据...');
+      var players = new Set(KPL_DATA.map(function(p) { return p.player; })).size;
+      var heroes = new Set(KPL_DATA.map(function(p) { return p.hero; })).size;
+      var teams = new Set(KPL_DATA.map(function(p) { return p.team; })).size;
+      
+      console.log('计算结果:', players, KPL_DATA.length, heroes, teams);
+      
+      var el1 = document.getElementById('stat-players');
+      var el2 = document.getElementById('stat-commentaries');
+      var el3 = document.getElementById('stat-heroes');
+      var el4 = document.getElementById('stat-teams');
+      var el5 = document.getElementById('stat-favorites');
+      var el6 = document.getElementById('stat-events');
+      
+      console.log('获取DOM元素:', el1, el2, el3, el4, el5, el6);
+      
+      if (el1) el1.textContent = players;
+      if (el2) el2.textContent = KPL_DATA.length;
+      if (el3) el3.textContent = heroes;
+      if (el4) el4.textContent = teams;
+      if (el5) el5.textContent = favorites.length;
+      if (el6) el6.textContent = KPL_DATA.length;
+      
+      console.log('统计数据更新完成');
+    }
+
+    function renderCards() {
+      console.log('渲染选手卡片...');
+      var grid = document.getElementById('playerGrid');
+      if (!grid) { console.log('playerGrid元素不存在'); return; }
+      grid.innerHTML = '';
+      
+      var groups = getPlayerGroupedData();
+      console.log('分组数据:', groups.length, '个选手');
+      
+      var q = document.getElementById('searchInput').value.toLowerCase();
+      var filteredGroups = groups.filter(function(g) {
+        return !q || g.player.indexOf(q) !== -1 || g.heroes.some(function(h) { return h.indexOf(q) !== -1; }) || g.role.indexOf(q) !== -1 || g.scenes.some(function(s) { return s.scene.indexOf(q) !== -1; });
+      });
+      
+      filteredGroups.forEach(function(g) {
+        var div = document.createElement('div');
+        div.className = 'player-card';
+        div.onclick = function() { showCommentary(g.scenes[0].id); };
+        div.innerHTML = '<div class="card-header"><div class="card-avatar" style="background:linear-gradient(135deg,' + g.color + '88,' + g.color + '44)">' + g.avatar + '</div><div class="card-info"><div class="card-player">' + g.player + '</div><div class="card-team">' + g.team + '</div></div></div><div class="card-hero-list">' + g.heroes.map(function(h) { return '<span class="card-hero-tag">⚔️ ' + h + '</span>'; }).join('') + '</div><div class="card-scene">' + g.scenes[0].scene + '</div><div class="card-stats"><span class="card-stat-item">🎯 <span class="num">' + g.scenes.length + '</span> 名场面</span><span class="card-stat-item">⚔️ ' + g.role + '</span></div>';
+        grid.appendChild(div);
+      });
+      
+      console.log('卡片渲染完成，共', filteredGroups.length, '张');
+    }
+
+    function showCommentary(id) {
+      var data = KPL_DATA.find(function(p) { return p.id === id; });
+      if (!data) return;
+      currentPlayer = data;
+      
+      var body = document.getElementById('commentaryBody');
+      body.innerHTML = '<div class="commentary-meta"><span class="meta-tag meta-player">👤 ' + data.player + '</span><span class="meta-tag meta-hero">⚔️ ' + data.hero + '</span><span class="meta-tag meta-scene">🎯 ' + data.scene + '</span></div><div class="commentary-text">' + data.commentary + '</div><div style="margin-top:18px;font-size:12px;color:var(--text-sub);"><span>📅 ' + data.date + '</span><span style="margin-left:16px;">⚔️ ' + data.match + '</span><span style="margin-left:16px;">🏆 ' + data.score + '</span></div>';
+    }
+
+    function renderEventTimeline() {
+      console.log('渲染时间线...');
+      var list = document.getElementById('eventList');
+      if (!list) { console.log('eventList元素不存在'); return; }
+      
+      var sortedData = [...KPL_DATA].sort(function(a, b) { return parseInt(b.year) - parseInt(a.year); });
+      list.innerHTML = sortedData.map(function(item) {
+        return '<div class="event-item" onclick="showCommentary(' + item.id + ')"><div class="event-year">' + item.year + '</div><div class="event-title">' + item.player + ' · ' + item.hero + ' · ' + item.scene + '</div><div class="event-desc">' + item.match + ' | ' + item.score + '</div></div>';
+      }).join('');
+      
+      console.log('时间线渲染完成');
+    }
+
+    function toggleFavorite() {
+      if (!currentPlayer) return;
+      var index = favorites.findIndex(function(f) { return f.id === currentPlayer.id; });
+      if (index > -1) {
+        favorites.splice(index, 1);
+      } else {
+        favorites.push({ id: currentPlayer.id, player: currentPlayer.player, hero: currentPlayer.hero, scene: currentPlayer.scene });
+      }
+      updateStats();
+    }
+
+    function copyCommentary() {
+      if (!currentPlayer) return;
+      navigator.clipboard.writeText('【KPL高光解说】选手：' + currentPlayer.player + ' | 英雄：' + currentPlayer.hero + ' | 名场面：' + currentPlayer.scene + '\n\n' + currentPlayer.commentary.replace(/<[^>]*>/g, '')).then(function() {
+        alert('已复制到剪贴板！');
+      });
+    }
+
+    function handleSearch() { renderCards(); }
+    function handleRandom() {
+      var q = document.getElementById('searchInput').value.toLowerCase();
+      var pool = KPL_DATA.filter(function(p) {
+        return !q || p.player.indexOf(q) !== -1 || p.hero.indexOf(q) !== -1 || p.role.indexOf(q) !== -1 || p.scene.indexOf(q) !== -1;
+      });
+      if (pool.length === 0) pool = KPL_DATA;
+      showCommentary(pool[Math.floor(Math.random() * pool.length)].id);
+    }
+    function handleShowAll() { document.getElementById('searchInput').value = ''; renderCards(); }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      console.log('DOM加载完成，开始初始化...');
+      updateStats();
+      renderCards();
+      renderEventTimeline();
+      console.log('=== 初始化完成 ===');
+    });
+  </script>
+</body>
+</html>
